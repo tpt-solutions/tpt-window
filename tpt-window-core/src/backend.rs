@@ -210,4 +210,10 @@ pub trait WindowBackend: Send + Sync {
     fn theme(&self) -> Option<crate::theme::Theme> {
         None
     }
+    /// Shows a CPU frame in the window. `frame` is `width * height * 4` bytes of RGBA8, rows
+    /// top-down and not premultiplied. Backends that cannot present a CPU frame keep the default,
+    /// which returns [`WindowError::Unsupported`].
+    fn present_rgba(&self, _frame: &[u8], _width: u32, _height: u32) -> Result<(), WindowError> {
+        Err(WindowError::Unsupported("CPU frame presentation"))
+    }
 }

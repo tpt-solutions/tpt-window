@@ -1869,6 +1869,62 @@ impl WindowBackend for Win32Window {
         window_monitor(hwnd as HWND)
     }
 
+    fn present_rgba(&self, frame: &[u8], width: u32, height: u32) -> Result<(), WindowError> {
+        use windows_sys::Win32::Graphics::Gdi::{
+            BI_RGB, BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS, GetDC, ReleaseDC,
+            SetDIBitsToDevice,
+        };
+        let hwnd = self.hwnd();
+        if hwnd.is_null() {
+            return Err(WindowError::Destroyed);
+        }
+        let mut bgra = Vec::with_capacity(frame.len());
+        for px in frame.as_chunks::<4>().0 {
+            bgra.extend_from_slice(&[px[2], px[1], px[0], 255]);
+        }
+        let info = BITMAPINFO {
+            bmiHeader: BITMAPINFOHEADER {
+                biSize: core::mem::size_of::<BITMAPINFOHEADER>() as u32,
+                biWidth: width as i32,
+                // Negative height: rows run top-down, as in the frame.
+                biHeight: -(height as i32),
+                biPlanes: 1,
+                biBitCount: 32,
+                biCompression: BI_RGB,
+                biSizeImage: 0,
+                biXPelsPerMeter: 0,
+                biYPelsPerMeter: 0,
+                biClrUsed: 0,
+                biClrImportant: 0,
+            },
+            bmiColors: [Default::default()],
+        };
+        // SAFETY: `hwnd` is this window's live handle. The DC is released before returning.
+        // `bgra` holds width * height * 4 bytes, which `info` describes.
+        unsafe {
+            let hdc = GetDC(hwnd);
+            if hdc.is_null() {
+                return Err(WindowError::Os("GetDC failed".into()));
+            }
+            SetDIBitsToDevice(
+                hdc,
+                0,
+                0,
+                width,
+                height,
+                0,
+                0,
+                0,
+                height,
+                bgra.as_ptr().cast(),
+                &info,
+                DIB_RGB_COLORS,
+            );
+            ReleaseDC(hwnd, hdc);
+        }
+        Ok(())
+    }
+
     fn raw_window_handle(&self) -> Result<RawWindowHandle, WindowError> {
         let hwnd =
             NonZeroIsize::new(self.hwnd.load(Ordering::Relaxed)).ok_or(WindowError::Destroyed)?;

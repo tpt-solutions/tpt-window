@@ -21,6 +21,8 @@ pub enum WindowError {
     CapabilityDenied,
     /// The window has no native handle (e.g. headless backend).
     NoNativeHandle,
+    /// A CPU frame did not match its declared size, or had zero size.
+    InvalidFrame(&'static str),
 }
 
 impl fmt::Display for WindowError {
@@ -32,6 +34,7 @@ impl fmt::Display for WindowError {
             Self::Destroyed => f.write_str("window destroyed"),
             Self::CapabilityDenied => f.write_str("capability denied"),
             Self::NoNativeHandle => f.write_str("window has no native handle"),
+            Self::InvalidFrame(what) => write!(f, "invalid frame: {what}"),
         }
     }
 }
