@@ -53,6 +53,20 @@ impl Window {
         self.inner.surface_handle()
     }
 
+    /// Shows a CPU frame in the window: `width * height * 4` bytes of RGBA8, rows top-down and
+    /// not premultiplied. The frame is drawn at the top-left of the client area without scaling.
+    /// Returns [`WindowError::Unsupported`] on backends that have no CPU present path yet.
+    pub fn present_rgba(&self, frame: &[u8], width: u32, height: u32) -> Result<(), WindowError> {
+        if width == 0 || height == 0 {
+            return Err(WindowError::InvalidFrame("zero size"));
+        }
+        let expected = (width as usize) * (height as usize) * 4;
+        if frame.len() != expected {
+            return Err(WindowError::InvalidFrame("length is not width * height * 4"));
+        }
+        self.inner.present_rgba(frame, width, height)
+    }
+
     /// Inner size in physical pixels (cached; no syscall).
     pub fn size(&self) -> PhysicalSize<u32> {
         self.inner.state().snapshot().size

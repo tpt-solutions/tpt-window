@@ -22,7 +22,7 @@
 
 use std::cell::RefCell;
 use std::collections::VecDeque;
-use std::ffi::{CString, c_char, c_int, c_long, c_ulong, c_void};
+use std::ffi::{CString, c_char, c_int, c_long, c_uint, c_ulong, c_void};
 use std::io::{Read, Write};
 use std::os::unix::io::AsRawFd;
 use std::os::unix::net::UnixStream;
@@ -36,6 +36,14 @@ use tpt_window_core::*;
 use x11_dl::xlib::{self, Display, XColor, XErrorEvent, XEvent, XKeyEvent, XSizeHints, Xlib};
 
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
+
+/// Xlib, loaded once for CPU frame presentation. Its absence is reported as `Unsupported`.
+fn shared_xlib() -> Result<&'static Xlib, WindowError> {
+    static XLIB: std::sync::OnceLock<Result<Xlib, String>> = std::sync::OnceLock::new();
+    XLIB.get_or_init(|| Xlib::open().map_err(|e| e.to_string()))
+        .as_ref()
+        .map_err(|_| WindowError::Unsupported("Xlib is not installed"))
+}
 
 /// Ignores X protocol errors. Xlib's default handler exits the process.
 unsafe extern "C" fn ignore_x_error(_display: *mut Display, _event: *mut XErrorEvent) -> c_int {
@@ -1080,6 +1088,68 @@ impl WindowBackend for X11Window {
 
     fn state(&self) -> &Arc<SharedWindowState> {
         &self.data.state
+    }
+
+    fn present_rgba(&self, frame: &[u8], width: u32, height: u32) -> Result<(), WindowError> {
+        let window = self.data.window.load(Ordering::Acquire);
+        if window == 0 {
+            return Err(WindowError::Destroyed);
+        }
+        let xlib = shared_xlib()?;
+        let display = self.data.display as *mut xlib::Display;
+        let window = window as c_ulong;
+        let bytes = frame.len();
+        // XCreateImage takes this buffer, and XDestroyImage frees it with free(), so it comes from
+        // malloc. The pixels are converted to the BGRA byte order of a 32-bit ZPixmap.
+        // SAFETY: `display` is the connection this window was created on, and the window is still
+        // alive (checked above). `data` is owned by the XImage from XCreateImage on, and is freed
+        // by XDestroyImage. The image is only used between those calls.
+        unsafe {
+            let data = libc::malloc(bytes).cast::<u8>();
+            if data.is_null() {
+                return Err(WindowError::Os("out of memory".into()));
+            }
+            let dst = core::slice::from_raw_parts_mut(data, bytes);
+            for (d, s) in dst.as_chunks_mut::<4>().0.iter_mut().zip(frame.as_chunks::<4>().0) {
+                *d = [s[2], s[1], s[0], 0];
+            }
+            let mut attrs: xlib::XWindowAttributes = core::mem::zeroed();
+            (xlib.XGetWindowAttributes)(display, window, &mut attrs);
+            let image = (xlib.XCreateImage)(
+                display,
+                attrs.visual,
+                attrs.depth as c_uint,
+                xlib::ZPixmap,
+                0,
+                data.cast::<c_char>(),
+                width as c_uint,
+                height as c_uint,
+                32,
+                0,
+            );
+            if image.is_null() {
+                libc::free(data.cast());
+                return Err(WindowError::Os("XCreateImage failed".into()));
+            }
+            let gc = (xlib.XCreateGC)(display, window, 0, core::ptr::null_mut());
+            (xlib.XPutImage)(
+                display,
+                window,
+                gc,
+                image,
+                0,
+                0,
+                0,
+                0,
+                width as c_uint,
+                height as c_uint,
+            );
+            (xlib.XFreeGC)(display, gc);
+            // Frees `data` as well.
+            (xlib.XDestroyImage)(image);
+            (xlib.XFlush)(display);
+        }
+        Ok(())
     }
 
     fn raw_window_handle(&self) -> Result<RawWindowHandle, WindowError> {
