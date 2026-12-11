@@ -16,7 +16,10 @@ tpt-window-core = { workspace = true }
 raw-window-handle = "0.6"
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", features = ["NSString", "NSGeometry", "NSDate", "NSThread", "NSRunLoop"] }
-objc2-app-kit = { version = "0.3", features = ["NSApplication", "NSWindow", "NSEvent", "NSView", "NSScreen", "NSResponder", "NSGraphics", "NSRunningApplication", "NSColor", "NSWindowController", "NSGraphicsContext", "NSText", "NSMenu"] }
+objc2-app-kit = { version = "0.3", features = ["NSApplication", "NSWindow", "NSEvent", "NSView", "NSScreen", "NSResponder", "NSGraphics", "NSRunningApplication", "NSColor", "NSWindowController", "NSGraphicsContext", "NSText", "NSMenu", "objc2-core-graphics"] }
+# CPU frames (`present_rgba`) are drawn as CGImages in the content view's graphics context.
+objc2-core-graphics = { version = "0.3", features = ["CGContext", "CGImage", "CGColorSpace", "CGDataProvider"] }
+objc2-core-foundation = { version = "0.3", features = ["CFData"] }
 
 # AppKit must be driven from the process main thread, which libtest does not
 # provide, so this target uses its own `main` (tests/real_window.rs).
