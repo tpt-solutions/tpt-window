@@ -34,9 +34,14 @@ use objc2::{
 };
 use objc2_app_kit::{
     NSApplication, NSApplicationActivationPolicy, NSBackingStoreType, NSCursor, NSEvent,
-    NSEventMask, NSEventModifierFlags, NSEventType, NSFloatingWindowLevel, NSMenu, NSMenuItem,
-    NSNormalWindowLevel, NSScreen, NSTrackingArea, NSTrackingAreaOptions, NSView, NSWindow,
-    NSWindowDelegate, NSWindowStyleMask,
+    NSEventMask, NSEventModifierFlags, NSEventType, NSFloatingWindowLevel, NSGraphicsContext,
+    NSMenu, NSMenuItem, NSNormalWindowLevel, NSScreen, NSTrackingArea, NSTrackingAreaOptions,
+    NSView, NSWindow, NSWindowDelegate, NSWindowStyleMask,
+};
+use objc2_core_foundation::CFData;
+use objc2_core_graphics::{
+    CGBitmapInfo, CGColorRenderingIntent, CGColorSpace, CGContext, CGDataProvider, CGImage,
+    CGImageAlphaInfo,
 };
 use objc2_foundation::{
     NSDate, NSDefaultRunLoopMode, NSObject, NSObjectProtocol, NSPoint, NSRect, NSSize, NSString,
@@ -116,13 +121,17 @@ define_class!(
     #[unsafe(super(NSView))]
     #[thread_kind = MainThreadOnly]
     #[name = "TptContentView"]
-    #[ivars = Cell<u64>]
+    #[ivars = ViewState]
     struct ContentView;
 
     impl ContentView {
         #[unsafe(method(drawRect:))]
         fn draw_rect(&self, _dirty: NSRect) {
-            push_event(WindowId(self.ivars().get()), WindowEvent::RedrawRequested);
+            let state = self.ivars();
+            push_event(WindowId(state.id.get()), WindowEvent::RedrawRequested);
+            if let Some(frame) = state.frame.borrow().as_ref() {
+                draw_frame(self, frame);
+            }
         }
 
         // Keys reach the view through the responder chain. Handling them here, as nothing,
@@ -163,10 +172,68 @@ impl MenuTarget {
     }
 }
 
+/// What a content view keeps: its window id, and the latest CPU frame to draw.
+struct ViewState {
+    id: Cell<u64>,
+    frame: RefCell<Option<CpuFrame>>,
+}
+
+/// A CPU frame: `width * height * 4` bytes of RGBA8, rows top-down, not premultiplied.
+struct CpuFrame {
+    pixels: Vec<u8>,
+    width: usize,
+    height: usize,
+}
+
+/// Draws `frame` at the top-left of `view`, one physical pixel per frame pixel. Alpha is ignored,
+/// so a frame is opaque. CoreGraphics puts an image's first row at the top of the rectangle.
+fn draw_frame(view: &NSView, frame: &CpuFrame) {
+    let Some(context) = NSGraphicsContext::currentContext() else {
+        return;
+    };
+    let cg = context.CGContext();
+    let Some(space) = CGColorSpace::new_device_rgb() else {
+        return;
+    };
+    let data = CFData::from_bytes(&frame.pixels);
+    let Some(provider) = CGDataProvider::with_cf_data(Some(&data)) else {
+        return;
+    };
+    let scale = view.window().map_or(1.0, |window| window.backingScaleFactor());
+    // SAFETY: `decode` is null, meaning no remapping, and the provider holds its own copy of the
+    // pixels, so the image does not outlive the data it reads.
+    let image = unsafe {
+        CGImage::new(
+            frame.width,
+            frame.height,
+            8,
+            32,
+            frame.width * 4,
+            Some(&space),
+            CGBitmapInfo(CGImageAlphaInfo::NoneSkipLast.0),
+            Some(&provider),
+            std::ptr::null(),
+            false,
+            CGColorRenderingIntent::RenderingIntentDefault,
+        )
+    };
+    let Some(image) = image else {
+        return;
+    };
+    let (w, h) = (frame.width as f64 / scale, frame.height as f64 / scale);
+    let top = view.bounds().size.height;
+    let rect = NSRect::new(NSPoint::new(0.0, top - h), NSSize::new(w, h));
+    CGContext::draw_image(Some(&cg), rect, Some(&image));
+}
+
 impl ContentView {
     /// Creates a content view covering `frame`, reporting for window `id`.
     fn new(mtm: MainThreadMarker, id: WindowId, frame: NSRect) -> Retained<Self> {
-        let this = Self::alloc(mtm).set_ivars(Cell::new(id.0));
+        let state = ViewState {
+            id: Cell::new(id.0),
+            frame: RefCell::new(None),
+        };
+        let this = Self::alloc(mtm).set_ivars(state);
         unsafe { msg_send![super(this), initWithFrame: frame] }
     }
 }
@@ -1063,6 +1130,31 @@ impl WindowBackend for MacWindow {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .push_back(command);
+    }
+
+    fn present_rgba(&self, frame: &[u8], width: u32, height: u32) -> Result<(), WindowError> {
+        // AppKit views may only be touched on the main thread.
+        if MainThreadMarker::new().is_none() {
+            return Err(WindowError::Unsupported(
+                "CPU frame presentation off the main thread",
+            ));
+        }
+        let addr = self.data.view.load(Ordering::Acquire);
+        if addr == 0 {
+            return Err(WindowError::Destroyed);
+        }
+        // SAFETY: the address is this window's content view, which is a `ContentView`. The window
+        // keeps it alive until destroy, which zeroes the address first. This runs on the main
+        // thread, which owns the view.
+        let view: &ContentView = unsafe { &*(addr as *const ContentView) };
+        *view.ivars().frame.borrow_mut() = Some(CpuFrame {
+            pixels: frame.to_vec(),
+            width: width as usize,
+            height: height as usize,
+        });
+        view.setNeedsDisplay(true);
+        view.display();
+        Ok(())
     }
 }
 

@@ -31,12 +31,16 @@ use sctk::output::{OutputHandler, OutputState};
 use sctk::reexports::calloop::{EventLoop as CalloopLoop, LoopHandle};
 use sctk::reexports::calloop_wayland_source::WaylandSource;
 use sctk::reexports::client::globals::registry_queue_init;
-use sctk::reexports::client::protocol::{wl_keyboard, wl_output, wl_pointer, wl_seat, wl_surface};
+use sctk::reexports::client::protocol::{
+    wl_keyboard, wl_output, wl_pointer, wl_seat, wl_shm, wl_surface,
+};
 use sctk::reexports::client::{Connection, Proxy, QueueHandle};
 use sctk::registry::{ProvidesRegistryState, RegistryState};
 use sctk::seat::keyboard::{KeyEvent, KeyboardHandler, Keysym, Modifiers};
 use sctk::seat::pointer::{PointerEvent, PointerEventKind, PointerHandler};
 use sctk::seat::{Capability, SeatHandler, SeatState};
+use sctk::shm::slot::SlotPool;
+use sctk::shm::{Shm, ShmHandler};
 use sctk::shell::WaylandSurface;
 use sctk::shell::xdg::XdgShell;
 use sctk::shell::xdg::window::{
@@ -44,7 +48,7 @@ use sctk::shell::xdg::window::{
 };
 use sctk::{
     delegate_compositor, delegate_keyboard, delegate_output, delegate_pointer, delegate_registry,
-    delegate_seat, delegate_xdg_shell, delegate_xdg_window, registry_handlers,
+    delegate_seat, delegate_shm, delegate_xdg_shell, delegate_xdg_window, registry_handlers,
 };
 use tpt_window_core::*;
 
@@ -84,7 +88,17 @@ struct WindowData {
     surface: AtomicUsize,
     display: usize,
     destroy_requested: AtomicBool,
+    /// The `wl_surface` proxy, used to attach and commit CPU frames.
+    surface_proxy: wl_surface::WlSurface,
+    /// Connection, flushed after each committed frame.
+    conn: Connection,
+    /// Shared-memory pool that CPU frames are written into. Buffers are released by the
+    /// compositor and their slots are reused.
+    pool: Mutex<SlotPool>,
 }
+
+/// Bytes reserved for a window's pool at creation. The pool grows when a frame needs more.
+const INITIAL_POOL_BYTES: usize = 4 << 20;
 
 /// Event-loop side of a window: the sctk window and bookkeeping.
 struct Record {
@@ -112,6 +126,7 @@ pub struct WaylandState {
     output_state: OutputState,
     compositor_state: CompositorState,
     xdg_shell: XdgShell,
+    shm: Shm,
     keyboard: Option<wl_keyboard::WlKeyboard>,
     pointer: Option<wl_pointer::WlPointer>,
     windows: Vec<Record>,
@@ -599,6 +614,13 @@ delegate_pointer!(WaylandState);
 delegate_xdg_shell!(WaylandState);
 delegate_xdg_window!(WaylandState);
 delegate_registry!(WaylandState);
+delegate_shm!(WaylandState);
+
+impl ShmHandler for WaylandState {
+    fn shm_state(&mut self) -> &mut Shm {
+        &mut self.shm
+    }
+}
 
 // ---------------------------------------------------------------------------
 // Backend
@@ -628,6 +650,7 @@ pub fn new_event_loop() -> Result<EventLoop, WindowError> {
         .map_err(|e| WindowError::Os(format!("wl_compositor: {e}")))?;
     let xdg_shell =
         XdgShell::bind(&globals, &qh).map_err(|e| WindowError::Os(format!("xdg_wm_base: {e}")))?;
+    let shm = Shm::bind(&globals, &qh).map_err(|e| WindowError::Os(format!("wl_shm: {e}")))?;
     let calloop: CalloopLoop<'static, WaylandState> =
         CalloopLoop::try_new().map_err(|e| WindowError::Os(e.to_string()))?;
     let state = WaylandState {
@@ -637,6 +660,7 @@ pub fn new_event_loop() -> Result<EventLoop, WindowError> {
         output_state: OutputState::new(&globals, &qh),
         compositor_state,
         xdg_shell,
+        shm,
         keyboard: None,
         pointer: None,
         windows: Vec::new(),
@@ -797,6 +821,9 @@ impl EventLoopBackend for WaylandEventLoop {
         let mut state = self.state.borrow_mut();
         let surface = state.compositor_state.create_surface(&self.qh);
         let surface_ptr = surface.id().as_ptr() as usize;
+        let surface_proxy = surface.clone();
+        let pool = SlotPool::new(INITIAL_POOL_BYTES, &state.shm)
+            .map_err(|e| WindowError::Os(format!("wl_shm pool: {e}")))?;
         let decorations = if attrs.decorations {
             WindowDecorations::RequestServer
         } else {
@@ -833,6 +860,9 @@ impl EventLoopBackend for WaylandEventLoop {
             surface: AtomicUsize::new(surface_ptr),
             display,
             destroy_requested: AtomicBool::new(false),
+            surface_proxy,
+            conn: self.conn.clone(),
+            pool: Mutex::new(pool),
         });
         state.windows.push(Record {
             window,
@@ -877,6 +907,42 @@ impl WindowBackend for WaylandWindow {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .push_back(command);
+    }
+
+    fn present_rgba(&self, frame: &[u8], width: u32, height: u32) -> Result<(), WindowError> {
+        if self.data.destroy_requested.load(Ordering::Acquire) {
+            return Err(WindowError::Destroyed);
+        }
+        let (w, h) = (width as usize, height as usize);
+        let stride = w * 4;
+        let len = stride * h;
+        let mut pool = self.data.pool.lock().unwrap_or_else(|e| e.into_inner());
+        // Room for the frame being written and for up to two buffers the compositor still holds.
+        if pool.len() < len * 3 {
+            pool.resize(len * 3)
+                .map_err(|e| WindowError::Os(format!("wl_shm resize: {e}")))?;
+        }
+        let (buffer, canvas) = pool
+            .create_buffer(
+                width as i32,
+                height as i32,
+                stride as i32,
+                wl_shm::Format::Xrgb8888,
+            )
+            .map_err(|e| WindowError::Os(format!("wl_shm buffer: {e}")))?;
+        // Wayland's Xrgb8888 is little-endian B, G, R, X in memory. The frame is R, G, B, A.
+        for (d, s) in canvas.chunks_exact_mut(4).zip(frame.chunks_exact(4)) {
+            d.copy_from_slice(&[s[2], s[1], s[0], 0xFF]);
+        }
+        let surface = &self.data.surface_proxy;
+        surface.attach(Some(buffer.wl_buffer()), 0, 0);
+        surface.damage_buffer(0, 0, width as i32, height as i32);
+        surface.commit();
+        self.data
+            .conn
+            .flush()
+            .map_err(|e| WindowError::Os(format!("wayland flush: {e}")))?;
+        Ok(())
     }
 }
 
