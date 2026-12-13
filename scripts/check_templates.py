@@ -49,6 +49,8 @@ def check(template: str, fast: bool, scratch: str, env) -> bool:
     dst = os.path.join(scratch, template)
     shutil.copytree(src, dst, ignore=shutil.ignore_patterns("cargo-generate.toml"))
     project = f"check-{template}"
+    # The templates keep their manifest as Cargo.toml.liquid, so cargo does not load them as packages.
+    os.rename(os.path.join(dst, "Cargo.toml.liquid"), os.path.join(dst, "Cargo.toml"))
     manifest = os.path.join(dst, "Cargo.toml")
     with open(manifest, encoding="utf-8") as f:
         text = f.read()
@@ -74,7 +76,7 @@ def main() -> int:
     fast = "--fast" in sys.argv
     templates = sorted(
         d for d in os.listdir(os.path.join(ROOT, "templates"))
-        if os.path.isfile(os.path.join(ROOT, "templates", d, "Cargo.toml"))
+        if os.path.isfile(os.path.join(ROOT, "templates", d, "Cargo.toml.liquid"))
     )
     env = dict(os.environ)
     # One target directory for all templates, so the shared dependencies compile once.
