@@ -143,28 +143,31 @@ and has no effect.
 
 | Crate                    | Purpose |
 |--------------------------|---------|
-| `tpt-window`             | Facade. Re-exports core and selects the backend for the target. Start here. |
-| `tpt-window-core`        | Platform-agnostic events, window types, traits, the event queue, and the version 1 display protocol wire format. |
-| `tpt-window-sys-win32`   | Windows backend. |
-| `tpt-window-sys-cocoa`   | macOS backend. |
-| `tpt-window-sys-x11`     | X11 backend. |
-| `tpt-window-sys-wayland` | Wayland backend. |
-| `tpt-window-sys-wasm`    | Web backend. |
-| `tpt-window-test-utils`  | Headless backend for tests and CI. |
-| `tpt-window-gamepad`     | Optional gamepad input over `gilrs`. Not part of the windowing layer. |
-| `tpt-window-archon`      | Capability bridge to tpt-archon: scope mapping, signed input events and a gated router. Works without tpt-archon. |
-| `tpt-window-shm`         | Shared-memory transport for the display protocol (Windows). |
-| `tpt-window-winit-compat` | A winit 0.30 style `ApplicationHandler` and `run_app` over tpt-window's `step` loop, for migrating winit apps. |
-| `tpt-window-memfd`       | Shared-memory transport for the display protocol (Linux). |
-| `tpt-window-bevy`        | Bevy ECS integration: the window, input and event loop as resources. |
-| `tpt-window-server`      | Display server side of the display protocol: the session state machine (handshake, windows, frame rules). No I/O yet. |
-| `tpt-window-dx12`        | Direct3D 12 presentation for Windows windows. Not a backend; a renderer helper. |
-| `tpt-window-vulkan`      | Vulkan presentation on Windows and Linux. Not a backend; a renderer helper. |
-| `tpt-window-metal`       | Metal presentation on macOS. Not a backend; a renderer helper. |
-| `tpt-window-raster`      | CPU presentation through `present_rgba`, with tpt-raster. Excluded from the workspace; it needs a sibling checkout. |
-| `tpt-window-bench`       | Benchmark against winit 0.30 on the same loop. Not published. |
+| Crate | Purpose |
+|-------|---------|
+| [`tpt-window`](tpt-window/README.md) | Facade. Re-exports core and selects the backend for the target. Start here. |
+| [`tpt-window-core`](tpt-window-core/README.md) | Platform-agnostic events, window types, traits, the event queue, record and replay, and the version 1 display protocol wire format. |
+| [`tpt-window-sys-win32`](tpt-window-sys-win32/README.md) | Windows backend (Win32). |
+| [`tpt-window-sys-cocoa`](tpt-window-sys-cocoa/README.md) | macOS backend (AppKit). Compiled only; not yet run on a Mac. |
+| [`tpt-window-sys-x11`](tpt-window-sys-x11/README.md) | Linux backend on X11 (Xlib, loaded at run time). |
+| [`tpt-window-sys-wayland`](tpt-window-sys-wayland/README.md) | Linux backend on Wayland (smithay-client-toolkit). |
+| [`tpt-window-sys-wasm`](tpt-window-sys-wasm/README.md) | Web backend (`wasm32`, one canvas per window). Its [browser check](tpt-window-sys-wasm/browser-check/README.md) runs in Chromium. |
+| [`tpt-window-test-utils`](tpt-window-test-utils/README.md) | Headless backend for tests, CI, replays and fuzzing. No display needed. |
+| [`tpt-window-gamepad`](tpt-window-gamepad/README.md) | Optional gamepad input over `gilrs`. Kept out of the window event stream. |
+| [`tpt-window-archon`](tpt-window-archon/README.md) | Capability bridge to tpt-archon: scope mapping, Ed25519-signed input events, a gated router and signed session logs. Works without tpt-archon. |
+| [`tpt-window-shm`](tpt-window-shm/README.md) | Shared-memory transport for the display protocol (Windows named mappings). |
+| [`tpt-window-memfd`](tpt-window-memfd/README.md) | Shared-memory transport for the display protocol (Linux `memfd`). |
+| [`tpt-window-server`](tpt-window-server/README.md) | Display server side of the protocol: the session state machine (handshake, window lifecycle, frame rules). No I/O yet. |
+| [`tpt-window-bevy`](tpt-window-bevy/README.md) | Bevy ECS integration: the window, input queue and event loop as resources, with a pump system. |
+| [`tpt-window-winit-compat`](tpt-window-winit-compat/README.md) | A winit 0.30 style `ApplicationHandler` and `run_app` over tpt-window, for migrating winit apps. |
+| [`tpt-window-dx12`](tpt-window-dx12/README.md) | Direct3D 12 presentation for Windows windows. A renderer helper, not a backend. |
+| [`tpt-window-vulkan`](tpt-window-vulkan/README.md) | Vulkan 1.3 presentation on Windows and Linux. A renderer helper, not a backend. |
+| [`tpt-window-metal`](tpt-window-metal/README.md) | Metal presentation on macOS. A renderer helper, not a backend. |
+| [`tpt-window-raster`](tpt-window-raster/README.md) | CPU rendering through `present_rgba`, with tpt-raster. Excluded from the workspace; it needs a sibling checkout. |
+| [`tpt-window-bench`](tpt-window-bench/README.md) | Benchmark against winit 0.30 on the same loop, Windows only. Not published. |
+| [`fuzz`](fuzz/README.md) | Fuzz targets for the codec, protocol decoder, frame ring and session-log verifier. Not published. |
 
-Each crate has its own README and CHANGELOG.
+Every crate has its own README with its API, status, known gaps and tests, and a CHANGELOG.
 
 ## Building and testing
 
