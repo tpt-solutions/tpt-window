@@ -36,6 +36,8 @@ fn window_lifecycle() {
         "expected an AppKit handle"
     );
     assert!(!w.is_visible());
+    // The theme is read when the window is created, so it is known before any change.
+    assert!(w.theme().is_some(), "theme not read at creation");
     pump(&mut el, &mut q);
 
     // Commands are applied on the next poll and reported as a resize.

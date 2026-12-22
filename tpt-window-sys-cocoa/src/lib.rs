@@ -33,10 +33,10 @@ use objc2::{
     AnyThread, DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel,
 };
 use objc2_app_kit::{
-    NSApplication, NSApplicationActivationPolicy, NSBackingStoreType, NSCursor, NSEvent,
-    NSEventMask, NSEventModifierFlags, NSEventType, NSFloatingWindowLevel, NSGraphicsContext,
-    NSMenu, NSMenuItem, NSNormalWindowLevel, NSScreen, NSTrackingArea, NSTrackingAreaOptions,
-    NSView, NSWindow, NSWindowDelegate, NSWindowStyleMask,
+    NSAppearanceCustomization, NSApplication, NSApplicationActivationPolicy, NSBackingStoreType,
+    NSCursor, NSEvent, NSEventMask, NSEventModifierFlags, NSEventType, NSFloatingWindowLevel,
+    NSGraphicsContext, NSMenu, NSMenuItem, NSNormalWindowLevel, NSScreen, NSTrackingArea,
+    NSTrackingAreaOptions, NSView, NSWindow, NSWindowDelegate, NSWindowStyleMask,
 };
 use objc2_core_foundation::CFData;
 use objc2_core_graphics::{
@@ -134,6 +134,20 @@ define_class!(
             }
         }
 
+        // AppKit calls this when the view's effective appearance changes, which includes the
+        // system switching between light and dark. Report only a change of the light or dark
+        // theme, not every appearance change.
+        #[unsafe(method(viewDidChangeEffectiveAppearance))]
+        fn view_did_change_effective_appearance(&self) {
+            // Let AppKit pass the change on to subviews.
+            let _: () = unsafe { msg_send![super(self), viewDidChangeEffectiveAppearance] };
+            let state = self.ivars();
+            let theme = appearance_theme(self);
+            if state.theme.replace(Some(theme)) != Some(theme) {
+                push_event(WindowId(state.id.get()), WindowEvent::ThemeChanged(theme));
+            }
+        }
+
         // Keys reach the view through the responder chain. Handling them here, as nothing,
         // stops AppKit from playing the error beep for keys no one handles.
         #[unsafe(method(keyDown:))]
@@ -172,10 +186,27 @@ impl MenuTarget {
     }
 }
 
-/// What a content view keeps: its window id, and the latest CPU frame to draw.
+/// What a content view keeps: its window id, the latest CPU frame to draw, and the last theme
+/// reported (`None` until the first read).
 struct ViewState {
     id: Cell<u64>,
     frame: RefCell<Option<CpuFrame>>,
+    theme: Cell<Option<tpt_window_core::Theme>>,
+}
+
+/// The light or dark theme the view is drawn with. The appearance name is `NSAppearanceNameDarkAqua`
+/// (or a dark variant such as high contrast or vibrant dark) for dark, and the light names otherwise.
+fn appearance_theme(view: &NSView) -> tpt_window_core::Theme {
+    if view
+        .effectiveAppearance()
+        .name()
+        .to_string()
+        .contains("Dark")
+    {
+        tpt_window_core::Theme::Dark
+    } else {
+        tpt_window_core::Theme::Light
+    }
 }
 
 /// A CPU frame: `width * height * 4` bytes of RGBA8, rows top-down, not premultiplied.
@@ -234,6 +265,7 @@ impl ContentView {
         let state = ViewState {
             id: Cell::new(id.0),
             frame: RefCell::new(None),
+            theme: Cell::new(None),
         };
         let this = Self::alloc(mtm).set_ivars(state);
         unsafe { msg_send![super(this), initWithFrame: frame] }
@@ -435,6 +467,17 @@ fn key_from_vk(vk: u16) -> KeyCode {
         0x7C => KeyCode::ArrowRight,
         0x7D => KeyCode::ArrowDown,
         0x7E => KeyCode::ArrowUp,
+        // Extended function keys (on keyboards that have them) and the keypad Clear key,
+        // which macOS uses where other systems have NumLock.
+        0x40 => KeyCode::F17,
+        0x47 => KeyCode::NumLock,
+        0x4F => KeyCode::F18,
+        0x50 => KeyCode::F19,
+        0x5A => KeyCode::F20,
+        0x69 => KeyCode::F13,
+        0x6A => KeyCode::F16,
+        0x6B => KeyCode::F14,
+        0x71 => KeyCode::F15,
         _ => KeyCode::Unidentified,
     }
 }
@@ -1027,6 +1070,8 @@ impl EventLoopBackend for MacEventLoop {
             .frame();
         let content = ContentView::new(mtm, id, frame);
         window.setContentView(Some(&content));
+        // The initial theme, so the first real change is reported and no spurious event fires.
+        content.ivars().theme.set(Some(appearance_theme(&content)));
         let view = window
             .contentView()
             .ok_or_else(|| WindowError::Os("window has no content view".into()))?;
@@ -1106,6 +1151,17 @@ impl WindowBackend for MacWindow {
 
     fn raw_display_handle(&self) -> Result<RawDisplayHandle, WindowError> {
         Ok(RawDisplayHandle::AppKit(AppKitDisplayHandle::new()))
+    }
+
+    fn theme(&self) -> Option<tpt_window_core::Theme> {
+        let addr = self.data.view.load(Ordering::Acquire);
+        if addr == 0 {
+            return None;
+        }
+        // SAFETY: as in `current_monitor`: the address is this window's content view, which
+        // is a `ContentView` and stays alive until destroy zeroes the address.
+        let view: &ContentView = unsafe { &*(addr as *const ContentView) };
+        view.ivars().theme.get()
     }
 
     fn current_monitor(&self) -> Option<tpt_window_core::MonitorInfo> {
