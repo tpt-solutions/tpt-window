@@ -24,6 +24,7 @@ CRATES = {
     "tpt-window-wgpu": "tpt-window-wgpu",
     "tpt-window-dx12": "tpt-window-dx12",
     "tpt-window-vulkan": "tpt-window-vulkan",
+    "tpt-window-metal": "tpt-window-metal",
     "tpt-window-test-utils": "tpt-window-test-utils",
 }
 DEP_LINE = re.compile(r'^(?P<name>[\w-]+) = \{ git = "' + re.escape(GIT_URL) + r'"(?P<rest>.*)\}$')
