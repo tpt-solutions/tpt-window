@@ -50,8 +50,9 @@ frame.render(&window, Rgba8 { r: 20, g: 24, b: 32, a: 255 }, |canvas| {
   depends on local stub crates for colour and canvas. Those are sibling path dependencies, so
   this crate cannot be published until they are.
 - **Scalar only.** tpt-raster's SIMD path is off by default and is not used here.
-- **Per-frame copy on Windows and Linux.** The `present_rgba` backends reformat the bytes into
-  the platform's pixel order on every frame.
+- **Per-frame copy on most platforms.** The Win32, X11 and Wayland `present_rgba` backends
+  reformat the bytes into the platform's pixel order on every frame. Cocoa draws the frame as a
+  `CGImage`, which has not been run on a Mac. Web does not implement `present_rgba`.
 
 ## Example
 
@@ -60,6 +61,24 @@ cargo run -p tpt-window-raster --example cpu_triangle
 ```
 
 Set `TPT_EXAMPLE_SECONDS=5` to auto-exit.
+
+## Testing
+
+```sh
+cargo test -p tpt-window-raster
+```
+
+Run from a checkout that has `tpt-raster` beside this repository. The crate is not part of the
+workspace, so CI does not build it.
+
+## Requirements
+
+Minimum supported Rust version: **1.85** (edition 2024). Needs the sibling `tpt-raster` checkout.
+
+## Documentation
+
+- Changes: [CHANGELOG.md](CHANGELOG.md)
+- Presentation: [tpt-window](../tpt-window/README.md)
 
 ## License
 

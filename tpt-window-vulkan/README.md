@@ -1,11 +1,12 @@
 # tpt-window-vulkan
 
 Vulkan swapchain and frame presentation for [tpt-window](../tpt-window) windows, on Windows and
-Linux. It is the Vulkan half of the in-house replacement for the wgpu helper crate that has been removed, next to
-[tpt-window-dx12](../tpt-window-dx12) (Windows only). It uses Vulkan 1.3 dynamic rendering,
-so there are no render passes or framebuffers.
+Linux. It is the Vulkan half of the GPU helpers, next to [tpt-window-dx12](../tpt-window-dx12)
+(Windows only) and [tpt-window-metal](../tpt-window-metal) (macOS). It replaces the removed wgpu
+helper crate: there is no wgpu dependency. It uses Vulkan 1.3 dynamic rendering, so there are no
+render passes or framebuffers.
 
-What it does today:
+## Features
 
 - Loads the Vulkan library at run time (`ash`), so there is no build script.
 - Creates the platform surface from the window's handles: Win32, Xlib, XCB or Wayland.
@@ -16,8 +17,7 @@ What it does today:
 - Builds a graphics pipeline from SPIR-V, with no vertex buffers. The vertex shader reads
   `gl_VertexIndex`.
 
-What it does not do yet: vertex and index buffers, textures, descriptors, depth, validation
-layers, and multiple frames in flight. The GPU is fenced once per frame.
+## Quick start
 
 ```rust,no_run
 let (mut gpu, mut swapchain) = tpt_window_vulkan::create(&window)?;
@@ -31,6 +31,18 @@ pipeline.destroy(&gpu);
 swapchain.destroy(&mut gpu)?;
 ```
 
+## API overview
+
+| Item | Purpose |
+|------|---------|
+| `create(&Window)` | Creates the `Gpu` (instance, device, queue) and the `Swapchain` for a window. |
+| `Gpu::create_pipeline(format, vs, fs)` | Builds a pipeline from SPIR-V shaders for a colour format. |
+| `Swapchain::render(&mut gpu, clear, draw)` | Runs one frame. The closure receives a `Frame`. |
+| `Swapchain::resize(&mut gpu, size)` | Rebuilds the swapchain for a new size. |
+| `Swapchain::format`, `extent` | The colour format and extent in use. |
+| `Swapchain::destroy`, `Pipeline::destroy` | Release Vulkan objects. Destroy them before the `Gpu`. |
+| `VulkanError` | Errors from instance, device, swapchain and pipeline creation. |
+
 ## Example
 
 ```sh
@@ -39,18 +51,20 @@ cargo run -p tpt-window-vulkan --example vulkan_triangle
 
 Set `TPT_EXAMPLE_SECONDS=5` to auto-exit.
 
+## Status
+
 Tested:
 
-- Windows: on an NVIDIA GeForce RTX 3050, the window shows the RGB triangle over the animated
-  clear colour (checked by screenshot).
-- Windows resize: the example, resized through the Win32 API to 900x600, 320x240 and 700x500,
-  and minimized and restored, runs to completion with no error output. The screenshot shows
-  the triangle redrawn at the new size. The DX12 example runs the same sequence without error;
-  its picture was not checked.
-- Linux under Wayland: the example runs in a nested Weston on WSLg (Ubuntu 26.04) and reports
-  the `llvmpipe` software driver. Resizing Weston's window to 900x600 and then 480x360 makes the
-  client redraw at each size (captured from the X server). Runs exit 0 with no error output.
-  A `vkQueuePresent` hang after a resize was fixed in f883131 (the fence was reset before an
+- Windows: on an NVIDIA GeForce RTX 3050, the window shows the RGB triangle over the animated clear
+  colour (checked by screenshot).
+- Windows resize: the example, resized through the Win32 API to 900x600, 320x240 and 700x500, and
+  minimized and restored, runs to completion with no error output. The screenshot shows the
+  triangle redrawn at the new size. The DX12 example runs the same sequence without error; its
+  picture was not checked.
+- Linux under Wayland: the example runs in a nested Weston on WSLg (Ubuntu 26.04) and reports the
+  `llvmpipe` software driver. Resizing Weston's window to 900x600 and then 480x360 makes the client
+  redraw at each size (captured from the X server). Runs exit 0 with no error output. A
+  `vkQueuePresent` hang after a resize was fixed in f883131 (the fence was reset before an
   out-of-date frame was skipped).
 - Linux under X11: resizing, minimizing and restoring with `xdotool` completes with exit 0 over
   three trials, and `xwininfo` confirms the sizes. Before the fix the same test hung.
@@ -69,10 +83,23 @@ glslc -fshader-stage=vert shaders/triangle.vert -o shaders/triangle_vert.spv
 glslc -fshader-stage=frag shaders/triangle.frag -o shaders/triangle_frag.spv
 ```
 
+## Not done
+
+Vertex and index buffers, textures, descriptors, depth, validation layers, and multiple frames in
+flight. The GPU is fenced once per frame.
+
 ## Platform
 
 Windows and Linux. On other systems the crate compiles to nothing. macOS needs MoltenVK and a
-separate surface path, which is not written yet.
+separate surface path, which is not written yet; use [tpt-window-metal](../tpt-window-metal) there.
+
+## Requirements
+
+A Vulkan 1.3 driver. Minimum supported Rust version: **1.85** (edition 2024).
+
+## Documentation
+
+- Changes: [CHANGELOG.md](CHANGELOG.md)
 
 ## License
 

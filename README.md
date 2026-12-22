@@ -136,6 +136,7 @@ and has no effect.
 | Always on top                    | Tested  | Compiled | Compiled| No       | No      |
 | File drop                        | Partial (hover and drop through OLE, tested with a fake data object; no real drag) | No | No | No | No |
 | Cross-thread wake (`EventLoopProxy`) | Tested | No    | Compiled | Compiled | No   |
+| CPU frames (`present_rgba`)      | Partial (GDI; run through the raster example, not a test) | Compiled (CGImage) | Compiled | Partial (run under WSLg) | No |
 | Menu (Quit, Cmd+Q)               | No      | Compiled | No      | No       | No      |
 
 ## Crates in this workspace
@@ -157,6 +158,10 @@ and has no effect.
 | `tpt-window-memfd`       | Shared-memory transport for the display protocol (Linux). |
 | `tpt-window-bevy`        | Bevy ECS integration: the window, input and event loop as resources. |
 | `tpt-window-server`      | Display server side of the display protocol: the session state machine (handshake, windows, frame rules). No I/O yet. |
+| `tpt-window-dx12`        | Direct3D 12 presentation for Windows windows. Not a backend; a renderer helper. |
+| `tpt-window-vulkan`      | Vulkan presentation on Windows and Linux. Not a backend; a renderer helper. |
+| `tpt-window-metal`       | Metal presentation on macOS. Not a backend; a renderer helper. |
+| `tpt-window-raster`      | CPU presentation through `present_rgba`, with tpt-raster. Excluded from the workspace; it needs a sibling checkout. |
 | `tpt-window-bench`       | Benchmark against winit 0.30 on the same loop. Not published. |
 
 Each crate has its own README and CHANGELOG.

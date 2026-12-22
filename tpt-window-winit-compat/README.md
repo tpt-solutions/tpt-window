@@ -52,6 +52,23 @@ run_app(&mut App::default()).unwrap();
   requesting exit, will see one fewer call. `tests/migration.rs` runs the same application on
   winit and on this layer and checks this difference.
 
+## Features
+
+- `ApplicationHandler` with `resumed`, `window_event`, `about_to_wait` and `exiting`.
+- `ActiveLoop` with `create_window`, `exit`, `proxy`, `set_control_flow` and `control_flow`.
+- `ControlFlow` (`Wait`, `Poll` and `WaitUntil`).
+- `IDLE_WAIT` (16 ms): the longest wait while idle, so `about_to_wait` keeps running.
+
+## Status
+
+Pre-release. The migration test shows the same callbacks as winit on Windows, with the one
+documented difference on exit. Other platforms have not been tested for this layer.
+
+## Requirements
+
+Minimum supported Rust version: **1.85** (edition 2024). Depends on `tpt-window`, not on winit.
+The winit crate is a dev-dependency, used only by the migration test.
+
 ## Changes
 
 See [CHANGELOG.md](CHANGELOG.md).
@@ -62,7 +79,9 @@ See [CHANGELOG.md](CHANGELOG.md).
 cargo test -p tpt-window-winit-compat
 ```
 
-The run test needs a display. It runs on Windows only for now.
+`tests/run_app.rs` and `tests/migration.rs` need a display. They run on Windows only for now.
+`tests/migration.rs` runs the same application on winit 0.30 and on this layer, and compares the
+callbacks.
 
 ## License
 

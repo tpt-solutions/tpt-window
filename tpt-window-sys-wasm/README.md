@@ -1,8 +1,8 @@
 # tpt-window-sys-wasm
 
-The web backend for [tpt-window](../tpt-window). It targets `wasm32-unknown-unknown`
-and uses [`web-sys`](https://crates.io/crates/web-sys) and `wasm-bindgen`. Each
-window is a `<canvas>` element.
+The web backend for [tpt-window](../tpt-window). It targets `wasm32-unknown-unknown` and uses
+[`web-sys`](https://crates.io/crates/web-sys) and `wasm-bindgen`. Each window is a `<canvas>`
+element.
 
 Most applications should use the facade, which selects this backend on `wasm32`:
 
@@ -11,48 +11,68 @@ Most applications should use the facade, which selects this backend on `wasm32`:
 tpt-window = { git = "https://github.com/tpt-solutions/tpt-window" }
 ```
 
+## Features
+
+- One `<canvas>` per window, appended to `<body>`, sized in physical pixels (CSS size times
+  `devicePixelRatio`).
+- Keyboard, mouse, wheel, touch, focus and `ResizeObserver` callbacks feeding a pre-allocated ring
+  that `poll` drains.
+- A press that starts on the canvas is released on the document, so a drag that ends outside the
+  canvas still reports its release.
+- Keys are `prevent_default`ed, except Ctrl and Meta combinations and IME composition, so Space and
+  the arrows do not scroll the page.
+- A zero-sized canvas sends no `Resized`.
+- Window state, cursor, icon, monitor, theme and proxy, from the core API.
+
 ## How it works
 
-- **Canvas per window.** Each window owns one canvas appended to `<body>`. The
-  backing store is sized in physical pixels: CSS size multiplied by
-  `devicePixelRatio`.
-- **DOM listeners feed a ring.** Keyboard, mouse, wheel, touch, focus and
-  `ResizeObserver` callbacks push events into a pre-allocated ring. `poll` drains
-  the ring into the caller's sink.
-- **Listeners are kept for the page lifetime.** The closures are leaked with
-  `forget`, which is intentional.
-- **Threads.** `WindowBackend` requires `Send + Sync`. The backend is sound
-  because `wasm32-unknown-unknown` is single-threaded without the `atomics`
-  target feature.
+- **Listeners live for the page.** The closures are leaked with `forget`, which is intentional.
+- **Threads.** `WindowBackend` requires `Send + Sync`. The backend is sound because
+  `wasm32-unknown-unknown` is single-threaded without the `atomics` target feature.
 
 ## Driving the loop in a browser
 
 A browser cannot block, so `wait` behaves like `poll`. Drive the loop from
-`requestAnimationFrame`, calling `poll` once per frame, rather than in a
-blocking `loop`. The core crate uses `web-time` on this target, because
-`std::time::Instant` panics in the browser.
+`requestAnimationFrame`, calling `poll` once per frame, rather than in a blocking `loop`. The core
+crate uses `web-time` on this target, because `std::time::Instant` panics in the browser.
+
+## Platform support
+
+| Browser | Status |
+|---------|--------|
+| Microsoft Edge | Rendering verified with WebGPU, through tpt-nova (headless Edge via Playwright, on an RTX 3050). A screenshot was checked. |
+| Chromium | Input and resize checked by the browser check harness. |
+| Firefox, Safari | Not checked. |
 
 ## Status
 
-- **Rendering verified** in Microsoft Edge with WebGPU, using tpt-nova (headless
-  Edge via Playwright, on an RTX 3050). A screenshot was checked.
-- **Input and resize** are checked in Chromium by the browser check harness:
-  pointer, wheel, keyboard, committed text and canvas resize. Firefox and Safari are
-  not checked.
+- **Input and resize** are checked in Chromium by the browser check harness: pointer, wheel,
+  keyboard, committed text, canvas resize, a press released outside the canvas, prevented default
+  keys, and a collapsed canvas.
+- **Device pixel ratio changes** are watched with a resolution media query. Not verified:
+  Chromium's emulation does not notify those listeners.
+- Window state, cursor, icon, monitor, theme and proxy are compile-checked. The browser check does
+  not cover them yet.
+
+## Known gaps
+
 - **No IME composition.** Only committed text is delivered.
-- Compile- and clippy-checked for `wasm32-unknown-unknown` in CI.
-- Window state, cursor, icon, monitor, theme and proxy follow the expanded core API. These
-  are compile-checked; the browser check does not cover them yet.
+- **No CPU presentation.** `Window::present_rgba` returns `WindowError::Unsupported`.
 
 ## Testing
 
 ```sh
 cargo check -p tpt-window-sys-wasm --target wasm32-unknown-unknown
+cargo clippy -p tpt-window-sys-wasm --target wasm32-unknown-unknown
 ```
 
-The browser check in [`browser-check/`](browser-check/README.md) runs the backend in
-Chromium through Playwright. It is a separate crate outside the workspace. CI runs it in
-the `browser` job.
+The browser check in [`browser-check/`](browser-check/README.md) runs the backend in Chromium
+through Playwright. It is a separate crate outside the workspace. CI runs it in the `browser`
+job.
+
+## Requirements
+
+A browser with WebAssembly and a canvas. Minimum supported Rust version: **1.85** (edition 2024).
 
 ## Documentation
 
