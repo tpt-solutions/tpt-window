@@ -199,7 +199,9 @@ fn draw_frame(view: &NSView, frame: &CpuFrame) {
     let Some(provider) = CGDataProvider::with_cf_data(Some(&data)) else {
         return;
     };
-    let scale = view.window().map_or(1.0, |window| window.backingScaleFactor());
+    let scale = view
+        .window()
+        .map_or(1.0, |window| window.backingScaleFactor());
     // SAFETY: `decode` is null, meaning no remapping, and the provider holds its own copy of the
     // pixels, so the image does not outlive the data it reads.
     let image = unsafe {

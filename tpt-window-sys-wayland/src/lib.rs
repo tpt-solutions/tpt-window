@@ -39,13 +39,13 @@ use sctk::registry::{ProvidesRegistryState, RegistryState};
 use sctk::seat::keyboard::{KeyEvent, KeyboardHandler, Keysym, Modifiers};
 use sctk::seat::pointer::{PointerEvent, PointerEventKind, PointerHandler};
 use sctk::seat::{Capability, SeatHandler, SeatState};
-use sctk::shm::slot::SlotPool;
-use sctk::shm::{Shm, ShmHandler};
 use sctk::shell::WaylandSurface;
 use sctk::shell::xdg::XdgShell;
 use sctk::shell::xdg::window::{
     DecorationMode, Window, WindowConfigure, WindowDecorations, WindowHandler,
 };
+use sctk::shm::slot::SlotPool;
+use sctk::shm::{Shm, ShmHandler};
 use sctk::{
     delegate_compositor, delegate_keyboard, delegate_output, delegate_pointer, delegate_registry,
     delegate_seat, delegate_shm, delegate_xdg_shell, delegate_xdg_window, registry_handlers,

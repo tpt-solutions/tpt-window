@@ -62,7 +62,9 @@ impl Window {
         }
         let expected = (width as usize) * (height as usize) * 4;
         if frame.len() != expected {
-            return Err(WindowError::InvalidFrame("length is not width * height * 4"));
+            return Err(WindowError::InvalidFrame(
+                "length is not width * height * 4",
+            ));
         }
         self.inner.present_rgba(frame, width, height)
     }
