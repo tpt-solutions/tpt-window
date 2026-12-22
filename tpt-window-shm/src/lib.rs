@@ -35,11 +35,58 @@
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use tpt_window_core::channel::RingMemory;
-use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE};
+use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE, LocalFree};
+use windows_sys::Win32::Security::Authorization::ConvertStringSecurityDescriptorToSecurityDescriptorW;
+use windows_sys::Win32::Security::SECURITY_ATTRIBUTES;
 use windows_sys::Win32::System::Memory::{
     CreateFileMappingW, FILE_MAP_ALL_ACCESS, MEMORY_MAPPED_VIEW_ADDRESS, MapViewOfFile,
     OpenFileMappingW, PAGE_READWRITE, UnmapViewOfFile,
 };
+
+/// A protected DACL that grants full access to the mapping's owner and nothing else.
+const OWNER_ONLY_SDDL: &str = "D:P(A;;GA;;;OW)";
+/// The SDDL revision the string form uses (the only one defined).
+const SDDL_REVISION_1: u32 = 1;
+
+/// A security descriptor built from [`OWNER_ONLY_SDDL`], freed on drop.
+struct OwnerOnly(*mut core::ffi::c_void);
+
+impl OwnerOnly {
+    fn new() -> Result<Self, ShmError> {
+        let sddl: Vec<u16> = OWNER_ONLY_SDDL.encode_utf16().chain(Some(0)).collect();
+        let mut sd = std::ptr::null_mut();
+        // SAFETY: `sddl` is NUL-terminated and outlives the call; `sd` receives memory the
+        // caller frees with LocalFree, which `Drop` does.
+        let ok = unsafe {
+            ConvertStringSecurityDescriptorToSecurityDescriptorW(
+                sddl.as_ptr(),
+                SDDL_REVISION_1,
+                &mut sd,
+                std::ptr::null_mut(),
+            )
+        };
+        if ok == 0 {
+            return Err(ShmError::Os(last_error()));
+        }
+        Ok(Self(sd))
+    }
+
+    fn attributes(&self) -> SECURITY_ATTRIBUTES {
+        SECURITY_ATTRIBUTES {
+            nLength: core::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
+            lpSecurityDescriptor: self.0,
+            bInheritHandle: 0,
+        }
+    }
+}
+
+impl Drop for OwnerOnly {
+    fn drop(&mut self) {
+        // SAFETY: `self.0` came from ConvertStringSecurityDescriptorToSecurityDescriptorW and
+        // is freed only here.
+        unsafe { LocalFree(self.0) };
+    }
+}
 
 /// Windows error code: a mapping with this name already exists.
 const ERROR_ALREADY_EXISTS: i32 = 183;
@@ -105,15 +152,21 @@ fn last_error() -> i32 {
 
 impl SharedMemory {
     /// Creates a mapping of `len` bytes named `name`. Fails if the name is taken.
+    ///
+    /// The mapping is owner-only: its DACL grants access to the creating user and no one
+    /// else. This does not stop another process from creating the same name first; a
+    /// mapping that someone else created under the name is still opened by [`Self::open`].
     pub fn create(name: &str, len: usize) -> Result<Self, ShmError> {
         let name = wide(name)?;
         let (high, low) = ((len as u64 >> 32) as u32, len as u32);
-        // SAFETY: a page-file-backed mapping. The name is a NUL-terminated buffer that
-        // outlives the call.
+        let sd = OwnerOnly::new()?;
+        let attributes = sd.attributes();
+        // SAFETY: a page-file-backed mapping. The name is a NUL-terminated buffer and the
+        // attributes point at `sd`, which both outlive the call.
         let handle = unsafe {
             CreateFileMappingW(
                 INVALID_HANDLE_VALUE,
-                std::ptr::null(),
+                &attributes,
                 PAGE_READWRITE,
                 high,
                 low,
