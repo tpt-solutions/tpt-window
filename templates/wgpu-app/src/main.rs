@@ -1,12 +1,17 @@
-use tpt_window::prelude::*;
-use tpt_window_wgpu::create;
+// The GPU backend depends on the system: Direct3D 12 on Windows, Vulkan on Linux.
 
+#[cfg(windows)]
+use tpt_window::prelude::*;
+#[cfg(windows)]
+use tpt_window_dx12::create;
+
+#[cfg(windows)]
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut event_loop = new_event_loop()?;
     let window = WindowBuilder::new()
         .with_title("{{project-name}}")
         .build(&event_loop)?;
-    let (gpu, mut surface) = create(&window)?;
+    let (mut gpu, mut swapchain) = create(&window)?;
 
     let mut queue = EventQueue::with_capacity(DEFAULT_CAPACITY);
     'frames: loop {
@@ -15,46 +20,52 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         for ev in queue.drain() {
             match ev.event {
                 WindowEvent::CloseRequested => break 'frames,
-                WindowEvent::Resized(size) => surface.resize(&gpu.device, size),
+                WindowEvent::Resized(size) => swapchain.resize(&mut gpu, size)?,
                 _ => {}
             }
         }
-        let Some(frame) = surface.acquire(&gpu.device)? else {
-            continue;
-        };
-        let view = frame
-            .texture
-            .texture
-            .create_view(&wgpu::TextureViewDescriptor::default());
-        let mut encoder = gpu
-            .device
-            .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
-        {
-            // A render pass that only clears: draw your scene here.
-            let _pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("clear"),
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: &view,
-                    depth_slice: None,
-                    resolve_target: None,
-                    ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(wgpu::Color {
-                            r: 0.1,
-                            g: 0.2,
-                            b: 0.3,
-                            a: 1.0,
-                        }),
-                        store: wgpu::StoreOp::Store,
-                    },
-                })],
-                depth_stencil_attachment: None,
-                timestamp_writes: None,
-                occlusion_query_set: None,
-                multiview_mask: None,
-            });
-        }
-        gpu.queue.submit(Some(encoder.finish()));
-        frame.present(&gpu.queue);
+        swapchain.render(&mut gpu, |list, rtv| unsafe {
+            // Clears to a colour. Draw your scene here, after the clear.
+            list.ClearRenderTargetView(rtv, &[0.1, 0.2, 0.3, 1.0], None);
+        })?;
     }
     Ok(())
+}
+
+#[cfg(target_os = "linux")]
+use tpt_window::prelude::*;
+#[cfg(target_os = "linux")]
+use tpt_window_vulkan::create;
+
+#[cfg(target_os = "linux")]
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut event_loop = new_event_loop()?;
+    let window = WindowBuilder::new()
+        .with_title("{{project-name}}")
+        .build(&event_loop)?;
+    let (mut gpu, mut swapchain) = create(&window)?;
+
+    let mut queue = EventQueue::with_capacity(DEFAULT_CAPACITY);
+    'frames: loop {
+        // The present waits for the display, so the loop does not wait here.
+        event_loop.poll_events(&mut EventSink::new(&mut queue));
+        for ev in queue.drain() {
+            match ev.event {
+                WindowEvent::CloseRequested => break 'frames,
+                WindowEvent::Resized(size) => swapchain.resize(&mut gpu, size)?,
+                _ => {}
+            }
+        }
+        // Clears to a colour. Draw your scene in the closure, after the clear.
+        swapchain.render(&mut gpu, [0.1, 0.2, 0.3, 1.0], |_frame| {})?;
+    }
+    swapchain.destroy(&mut gpu)?;
+    Ok(())
+}
+
+// The template needs Windows (Direct3D 12) or Linux (Vulkan). It builds elsewhere so that
+// `cargo check` passes everywhere, but it opens no window there.
+#[cfg(not(any(windows, target_os = "linux")))]
+fn main() {
+    eprintln!("{{project-name}} needs Windows (Direct3D 12) or Linux (Vulkan)");
 }
