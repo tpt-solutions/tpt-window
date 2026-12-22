@@ -31,11 +31,25 @@ this crate follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). B
 - Cross-thread `EventLoopProxy` that wakes a waiting loop (`tests/proxy.rs`).
 - Vsync control through DWM composition (`tests/vsync.rs`).
 - Tests: `real_window.rs`, `raw_input.rs`, `touch.rs` and `ime_area.rs`.
+- Touch lift (`TouchPhase::Ended`), tested in `tests/touch.rs`.
+- File hover, drop and cancel through an OLE `IDropTarget` (`src/drop_target.rs`), replacing
+  `DragAcceptFiles` for hover. Unit tests use a fake `IDataObject`.
+- `Window::present_rgba`: CPU frames blitted with GDI.
+- Focus and capture release of held keys and buttons (`tests/focus_release.rs`).
+
+### Changed
+- `WM_NCDESTROY` clears the window handle held in the shared window data. Raw handles return
+  `Destroyed` afterwards, and commands are not posted to a null handle.
+- The `real_window` zero-allocation check takes the best of five rounds, so a system message that
+  allocates in one round does not fail the test. A real per-message allocation still fails every round.
+- `tests/raw_input.rs` and `tests/real_window.rs` are made robust against system and physical input.
+- `windows-sys` is 0.101.
 
 ### Known gaps
-- Touch lift (`TouchPhase::Ended`) is not verified.
 - Pen input is not implemented.
 - `transparent` windows are not implemented; they need a renderer-side DXGI
   composition swapchain.
 - IME has not been verified with a real input method.
 - Minimum and maximum size limits are set but not tested.
+- Real drag and drop from Explorer is not tested.
+- The CI runner has not yet run the `real_window` allocation check.

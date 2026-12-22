@@ -44,6 +44,10 @@ this crate follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). B
 - `WindowEvent::ModifiersChanged` and input state tracking in `input`.
 - `PathAssembler` for file-drop paths, and `ImeText` alongside `InlineText`.
 - `WindowCommand` variants for minimum and maximum size, resizable, maximized and minimized.
+- `Window::present_rgba` and `WindowBackend::present_rgba` for CPU frames: top-down RGBA8, not
+  premultiplied. The frame size is checked first. The backend default returns `Unsupported`.
+  Overridden by Win32, X11, Wayland and Cocoa.
+- `WindowError::InvalidFrame`, for a frame whose size or length does not match.
 - Fuzz targets for the codec, the protocol decoder, the frame ring and the session-log verifier,
   in the workspace's `fuzz/` directory. CI runs each for a minute on nightly.
 

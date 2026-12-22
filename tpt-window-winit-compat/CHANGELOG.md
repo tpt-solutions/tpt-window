@@ -16,3 +16,10 @@ this crate follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). B
 - `ControlFlow` (`Wait`, `Poll` and `WaitUntil`), as in winit.
 - `IDLE_WAIT` (16 ms): the longest wait while idle, so `about_to_wait` keeps running.
 - Test `tests/run_app.rs`. It needs a display and runs on Windows only for now.
+- Migration test `tests/migration.rs`: one application runs on winit 0.30 and on this layer.
+  Resumed, exiting and window counts match.
+
+### Notes
+- After `exit()` is called in `about_to_wait` on Windows, winit runs `about_to_wait` once more.
+  This layer stops at once, so an application that counts idle ticks sees one fewer call. The
+  migration test checks this difference.

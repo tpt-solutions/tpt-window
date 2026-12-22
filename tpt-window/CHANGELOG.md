@@ -23,6 +23,12 @@ this crate follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). B
   `ime_text_field` and `record_replay`.
 - Surface target test (`tests/surface_target.rs`).
 
+- Re-exports `Window::present_rgba` and `WindowError::InvalidFrame` from core, for CPU frames.
+
 ### Changed
 - The event codec (in `tpt-window-core`) rejects a `ModifiersChanged` byte with bits outside
   the four modifier flags. Such bytes were accepted before and are now an error.
+
+### Fixed
+- The `file_drop` example's note is corrected. Only Windows reports file drops so far (hover,
+  drop and cancel); X11, Cocoa and web do not emit them yet, and the example prints drops only.
