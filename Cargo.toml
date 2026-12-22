@@ -25,6 +25,7 @@ members = [
     "tpt-window-vulkan",
     "tpt-window-metal",
     "tpt-window-bevy",
+    "tpt-window-server",
 ]
 
 [workspace.package]

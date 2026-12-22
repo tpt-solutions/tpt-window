@@ -1,0 +1,15 @@
+[package]
+name = "tpt-window-server"
+description = "tpt-window-server: display server side of the tpt-window display protocol"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+keywords = ["windowing", "protocol", "compositor", "display-server"]
+categories = ["gui"]
+
+[dependencies]
+tpt-window-core = { workspace = true }

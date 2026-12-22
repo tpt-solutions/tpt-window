@@ -2355,6 +2355,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "tpt-window-server"
+version = "0.1.0"
+dependencies = [
+ "tpt-window-core",
+]
+
+[[package]]
 name = "tpt-window-shm"
 version = "0.1.0"
 dependencies = [
