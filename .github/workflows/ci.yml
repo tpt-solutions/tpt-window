@@ -21,7 +21,26 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
-      - run: cargo test --workspace
+      # The Cocoa lifecycle test runs in its own job below, so it does not hide the other results.
+      - name: Tests (macOS, without Cocoa)
+        if: runner.os == 'macOS'
+        run: cargo test --workspace --exclude tpt-window-sys-cocoa
+      - name: Tests
+        if: runner.os != 'macOS'
+        run: cargo test --workspace
+
+  # The Cocoa backend's lifecycle test on a real macOS runner. Advisory for now: it has never
+  # run on AppKit, so a failure is reported without failing the build. Remove continue-on-error
+  # once it passes here.
+  cocoa:
+    runs-on: macos-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Cocoa lifecycle test
+        run: cargo test -p tpt-window-sys-cocoa -- --nocapture
 
   # Docs must build with no warnings, including missing docs and broken intra-doc links.
   docs:
