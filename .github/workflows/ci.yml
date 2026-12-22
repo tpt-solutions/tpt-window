@@ -67,6 +67,32 @@ jobs:
           echo "WAYLAND_DISPLAY=wayland-test" >> "$GITHUB_ENV"
       - run: cargo test -p tpt-window-sys-wayland -- --nocapture
 
+  # The Vulkan presentation example, run under a headless compositor. Mesa's software Vulkan
+  # driver (lavapipe) stands in for a GPU, so this checks the Wayland surface path and resize
+  # handling without hardware. The CPU example is not run here: tpt-window-raster sits outside
+  # the workspace (see its Cargo.toml).
+  presentation-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install weston, Mesa Vulkan driver and xkbcommon
+        run: sudo apt-get update && sudo apt-get install -y weston mesa-vulkan-drivers libxkbcommon-dev libudev-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Start headless compositor
+        run: |
+          export XDG_RUNTIME_DIR=$RUNNER_TEMP/xdg
+          mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
+          weston --backend=headless --socket=wayland-test --idle-time=0 &
+          for i in $(seq 1 50); do [ -S "$XDG_RUNTIME_DIR/wayland-test" ] && break; sleep 0.2; done
+          test -S "$XDG_RUNTIME_DIR/wayland-test"
+          echo "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
+          echo "WAYLAND_DISPLAY=wayland-test" >> "$GITHUB_ENV"
+      - name: Run the Vulkan triangle example
+        env:
+          TPT_EXAMPLE_SECONDS: "3"
+        run: cargo run -p tpt-window-vulkan --example vulkan_triangle
+
   # The X11 lifecycle test needs an X server, so run it under Xvfb.
   x11:
     runs-on: ubuntu-latest
