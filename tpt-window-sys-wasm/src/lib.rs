@@ -690,7 +690,10 @@ impl Drop for WebWindow {
             }
         }
         let current = ctx.dpr_query.borrow_mut().take();
-        for (query, listener) in current.into_iter().chain(ctx.dpr_retired.borrow_mut().drain(..)) {
+        for (query, listener) in current
+            .into_iter()
+            .chain(ctx.dpr_retired.borrow_mut().drain(..))
+        {
             let _ = query
                 .remove_event_listener_with_callback("change", listener.as_ref().unchecked_ref());
         }

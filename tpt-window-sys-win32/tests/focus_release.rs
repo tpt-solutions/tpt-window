@@ -26,10 +26,7 @@ fn hwnd_of(w: &Window) -> windows_sys::Win32::Foundation::HWND {
 fn losing_focus_releases_held_keys_and_buttons() {
     let mut el = new_event_loop().unwrap();
     let mut q = EventQueue::with_capacity(256);
-    let w = WindowBuilder::new()
-        .with_visible(false)
-        .build(&el)
-        .unwrap();
+    let w = WindowBuilder::new().with_visible(false).build(&el).unwrap();
     let hwnd = hwnd_of(&w);
     pump(&mut el, &mut q); // creation-time events
 

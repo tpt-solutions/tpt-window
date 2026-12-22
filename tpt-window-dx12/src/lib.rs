@@ -12,7 +12,7 @@
 //! })?;
 //! ```
 //!
-//! This first slice does not wait on the GPU inside a frame: [`Swapchain::render`] fences the
+//! This first slice does not wait on the GPU inside a frame: `Swapchain::render` fences the
 //! previous frame before it reuses the command allocator, which is simple and correct but
 //! not pipelined. `present(1, 0)` paces the loop to the display.
 

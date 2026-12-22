@@ -593,7 +593,10 @@ impl WindowHandler for WaylandState {
         let physical = WaylandState::physical(self.windows[i].scale, logical);
         let first = !self.windows[i].configured;
         self.windows[i].configured = true;
-        self.windows[i].data.configured.store(true, Ordering::Release);
+        self.windows[i]
+            .data
+            .configured
+            .store(true, Ordering::Release);
         if first || physical != self.windows[i].size {
             let id = self.windows[i].data.id;
             self.windows[i].size = physical;
