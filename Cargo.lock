@@ -2719,6 +2719,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "tpt-window-vulkan"
+version = "0.1.0"
+dependencies = [
+ "ash",
+ "raw-window-handle",
+ "tpt-window",
+]
+
+[[package]]
 name = "tpt-window-wgpu"
 version = "0.1.0"
 dependencies = [

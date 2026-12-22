@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+[package]
+name = "tpt-window-vulkan"
+description = "tpt-window-vulkan: Vulkan swapchain and frame presentation for tpt-window windows (Windows and Linux)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+keywords = ["vulkan", "swapchain", "rendering", "windowing"]
+categories = ["rendering", "game-development"]
+
+[dependencies]
+tpt-window = { path = "../tpt-window", version = "0.1.0" }
+# MIT OR Apache-2.0. ash loads the Vulkan library at run time, so there is no build script.
+ash = "0.38"
+# MIT OR Apache-2.0. Already in the lockfile.
+raw-window-handle = "0.6"
