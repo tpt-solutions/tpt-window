@@ -1885,7 +1885,7 @@ impl WindowBackend for Win32Window {
             return Err(WindowError::Destroyed);
         }
         let mut bgra = Vec::with_capacity(frame.len());
-        for px in frame.as_chunks::<4>().0 {
+        for px in frame.chunks_exact(4) {
             bgra.extend_from_slice(&[px[2], px[1], px[0], 255]);
         }
         let info = BITMAPINFO {
