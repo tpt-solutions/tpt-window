@@ -14,4 +14,4 @@ publish = false
 tpt-window = { path = "../tpt-window", version = "0.1.0" }
 winit = "0.30"
 raw-window-handle = "0.6"
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
