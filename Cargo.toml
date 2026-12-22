@@ -1,6 +1,11 @@
 [workspace]
 resolver = "3"
-exclude = ["fuzz"]
+exclude = [
+    "fuzz",
+    # Depends on tpt-raster by a sibling path that CI does not check out. Build it by hand
+    # from a checkout that has ../tpt-raster next to this repo.
+    "tpt-window-raster",
+]
 members = [
     "tpt-window",
     "tpt-window-core",
@@ -20,7 +25,6 @@ members = [
     "tpt-window-dx12",
     "tpt-window-vulkan",
     "tpt-window-metal",
-    "tpt-window-raster",
     "tpt-window-bevy",
 ]
 

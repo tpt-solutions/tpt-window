@@ -12,12 +12,11 @@ readme = "README.md"
 keywords = ["metal", "macos", "rendering", "windowing"]
 categories = ["rendering", "game-development"]
 
-[dependencies]
-tpt-window = { path = "../tpt-window", version = "0.1.0" }
-
-# The macOS-only bindings. All MIT OR Apache-2.0, and already in the lockfile through the Cocoa
+# Everything here is macOS-only, so on other systems the crate has no dependencies at all.
+# The macOS-only bindings are MIT OR Apache-2.0, and already in the lockfile through the Cocoa
 # backend and wgpu.
 [target.'cfg(target_os = "macos")'.dependencies]
+tpt-window = { path = "../tpt-window", version = "0.1.0" }
 raw-window-handle = "0.6"
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", features = ["NSString", "NSError"] }
