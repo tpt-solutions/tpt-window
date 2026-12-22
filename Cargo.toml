@@ -20,6 +20,7 @@ members = [
     "tpt-window-dx12",
     "tpt-window-vulkan",
     "tpt-window-metal",
+    "tpt-window-raster",
     "tpt-window-bevy",
 ]
 
