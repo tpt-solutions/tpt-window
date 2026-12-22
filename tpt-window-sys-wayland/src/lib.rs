@@ -88,6 +88,9 @@ struct WindowData {
     surface: AtomicUsize,
     display: usize,
     destroy_requested: AtomicBool,
+    /// Set once the compositor's first configure has been acknowledged. A buffer may not be
+    /// attached before then, so CPU frames are skipped until it is set.
+    configured: AtomicBool,
     /// The `wl_surface` proxy, used to attach and commit CPU frames.
     surface_proxy: wl_surface::WlSurface,
     /// Connection, flushed after each committed frame.
@@ -590,6 +593,7 @@ impl WindowHandler for WaylandState {
         let physical = WaylandState::physical(self.windows[i].scale, logical);
         let first = !self.windows[i].configured;
         self.windows[i].configured = true;
+        self.windows[i].data.configured.store(true, Ordering::Release);
         if first || physical != self.windows[i].size {
             let id = self.windows[i].data.id;
             self.windows[i].size = physical;
@@ -860,6 +864,7 @@ impl EventLoopBackend for WaylandEventLoop {
             surface: AtomicUsize::new(surface_ptr),
             display,
             destroy_requested: AtomicBool::new(false),
+            configured: AtomicBool::new(false),
             surface_proxy,
             conn: self.conn.clone(),
             pool: Mutex::new(pool),
@@ -912,6 +917,10 @@ impl WindowBackend for WaylandWindow {
     fn present_rgba(&self, frame: &[u8], width: u32, height: u32) -> Result<(), WindowError> {
         if self.data.destroy_requested.load(Ordering::Acquire) {
             return Err(WindowError::Destroyed);
+        }
+        // Before the first configure the compositor forbids a buffer, so the frame is dropped.
+        if !self.data.configured.load(Ordering::Acquire) {
+            return Ok(());
         }
         let (w, h) = (width as usize, height as usize);
         let stride = w * 4;
