@@ -1110,13 +1110,8 @@ impl WindowBackend for X11Window {
                 return Err(WindowError::Os("out of memory".into()));
             }
             let dst = core::slice::from_raw_parts_mut(data, bytes);
-            for (d, s) in dst
-                .as_chunks_mut::<4>()
-                .0
-                .iter_mut()
-                .zip(frame.as_chunks::<4>().0)
-            {
-                *d = [s[2], s[1], s[0], 0];
+            for (d, s) in dst.chunks_exact_mut(4).zip(frame.chunks_exact(4)) {
+                d.copy_from_slice(&[s[2], s[1], s[0], 0]);
             }
             let mut attrs: xlib::XWindowAttributes = core::mem::zeroed();
             (xlib.XGetWindowAttributes)(display, window, &mut attrs);
