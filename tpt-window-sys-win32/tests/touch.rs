@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Injects a real touch contact into a visible Win32 window and checks the event.
 //!
-//! Only the down (contact) is checked. On the development machine an injected lift
-//! (`POINTER_FLAG_UP`) returns ERROR_TIMEOUT, so the `Ended` path is not verified
-//! here yet (see todo.md).
+//! Checks the contact (`Started`) at the injected point, and the lift (`Ended`). The
+//! lift is injected right after the contact, from the same thread, while the main
+//! thread keeps pumping messages. Earlier lift injections returned ERROR_TIMEOUT;
+//! the cause was not established.
 #![cfg(windows)]
 
 use raw_window_handle::RawWindowHandle;
@@ -13,7 +14,7 @@ use windows_sys::Win32::Foundation::{GetLastError, HWND, POINT};
 use windows_sys::Win32::Graphics::Gdi::ClientToScreen;
 use windows_sys::Win32::UI::Input::Pointer::{
     InitializeTouchInjection, InjectTouchInput, POINTER_FLAG_DOWN, POINTER_FLAG_INCONTACT,
-    POINTER_FLAG_INRANGE, POINTER_TOUCH_INFO, TOUCH_FEEDBACK_NONE,
+    POINTER_FLAG_INRANGE, POINTER_FLAG_UP, POINTER_TOUCH_INFO, TOUCH_FEEDBACK_NONE,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::PT_TOUCH;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
@@ -31,6 +32,14 @@ fn contact(x: i32, y: i32) -> POINTER_TOUCH_INFO {
     // backend reads only the contact point.
     info.touchMask = 0;
     info
+}
+
+/// Both tests inject into the same touch device and create topmost windows, so they
+/// must not run at the same time.
+static SERIAL: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn serial() -> std::sync::MutexGuard<'static, ()> {
+    SERIAL.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 /// Polls for up to about a second, collecting events until `done` returns true.
@@ -66,6 +75,7 @@ impl SendContact {
 
 #[test]
 fn injected_touch_down_is_reported_at_the_contact_point() {
+    let _serial = serial();
     let mut el = new_event_loop().expect("event loop");
     let mut q = EventQueue::with_capacity(1024);
     let w = WindowBuilder::new()
@@ -130,5 +140,70 @@ fn injected_touch_down_is_reported_at_the_contact_point() {
             && (started.position.y - expected.1).abs() <= 2.0,
         "touch at {:?}, expected {expected:?}",
         started.position
+    );
+}
+
+/// A contact frame with the given flags at the same point (used for the lift).
+fn frame(x: i32, y: i32, flags: u32) -> POINTER_TOUCH_INFO {
+    let mut info = contact(x, y);
+    info.pointerInfo.pointerFlags = flags;
+    info
+}
+
+#[test]
+fn injected_touch_lift_is_reported_as_ended() {
+    let _serial = serial();
+    let mut el = new_event_loop().expect("event loop");
+    let mut q = EventQueue::with_capacity(1024);
+    let w = WindowBuilder::new()
+        .with_title("tpt-window touch lift test")
+        .with_position(LogicalPosition::new(100.0, 100.0))
+        .with_inner_size(LogicalSize::new(400.0, 300.0))
+        .build(&el)
+        .expect("window");
+    collect(&mut el, &mut q, |_| w.is_visible());
+    if let Ok(RawWindowHandle::Win32(h)) = w.raw_window_handle() {
+        let hwnd = h.hwnd.get() as HWND;
+        unsafe { SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE) };
+    }
+    collect(&mut el, &mut q, |_| false);
+    let pos = w.position();
+    let size = w.size();
+    let (cx, cy) = (
+        pos.x + size.width as i32 / 2,
+        pos.y + size.height as i32 / 2,
+    );
+
+    let ok = unsafe { InitializeTouchInjection(10, TOUCH_FEEDBACK_NONE) };
+    assert_ne!(ok, 0, "InitializeTouchInjection failed");
+
+    // One injector thread sends the contact and then the lift, in order. Each call
+    // blocks until the target thread handles it, so this thread keeps pumping.
+    let down = SendContact(frame(
+        cx,
+        cy,
+        POINTER_FLAG_DOWN | POINTER_FLAG_INRANGE | POINTER_FLAG_INCONTACT,
+    ));
+    let up = SendContact(frame(cx, cy, POINTER_FLAG_UP));
+    let injector = std::thread::spawn(move || {
+        let d = [down.into_inner()];
+        let r1 = unsafe { InjectTouchInput(1, d.as_ptr()) };
+        let e1 = unsafe { GetLastError() };
+        let u = [up.into_inner()];
+        let r2 = unsafe { InjectTouchInput(1, u.as_ptr()) };
+        let e2 = unsafe { GetLastError() };
+        (r1, e1, r2, e2)
+    });
+    let evs = collect(&mut el, &mut q, |evs| {
+        evs.iter()
+            .any(|e| matches!(e, WindowEvent::Touch(t) if t.phase == TouchPhase::Ended))
+    });
+    let (r1, e1, r2, e2) = injector.join().expect("inject thread");
+    assert_ne!(r1, 0, "touch down injection failed: GetLastError={e1}");
+    assert_ne!(r2, 0, "touch lift injection failed: GetLastError={e2}");
+    assert!(
+        evs.iter()
+            .any(|e| matches!(e, WindowEvent::Touch(t) if t.phase == TouchPhase::Ended)),
+        "no Ended touch in {evs:?}"
     );
 }

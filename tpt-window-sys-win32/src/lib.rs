@@ -12,8 +12,8 @@
 //! * Per-monitor-v2 DPI awareness is enabled when the loop is created.
 //!
 //! Known gaps (see todo.md): pen input, `transparent`, IME composition with a real input
-//! method (candidate placement is done). Touch down and move are done; touch lift is not
-//! verified here.
+//! method (candidate placement is done). Touch down, move and lift are done; the down and
+//! lift are checked with injected touch in `tests/touch.rs`.
 #![cfg(windows)]
 #![warn(missing_docs)]
 // This crate is the FFI boundary; unsafe is expected and confined here.
