@@ -47,10 +47,15 @@ Tested:
   and minimized and restored, runs to completion with no error output. The screenshot shows
   the triangle redrawn at the new size. The DX12 example runs the same sequence without error;
   its picture was not checked.
-- Linux: the example builds and runs under WSLg on Ubuntu 26.04, presents frames, and reports
-  the `llvmpipe` software driver. The window did not show in a screenshot, so the picture on
-  Linux is not checked. Resizing on Linux is not tested: the window could not be found from
-  `xdotool` or `xwininfo` under WSLg.
+- Linux under Wayland: the example runs in a nested Weston on WSLg (Ubuntu 26.04) and reports
+  the `llvmpipe` software driver. Resizing Weston's window to 900x600 and then 480x360 makes the
+  client redraw at each size (captured from the X server). Runs exit 0 with no error output.
+  A `vkQueuePresent` hang after a resize was fixed in f883131 (the fence was reset before an
+  out-of-date frame was skipped).
+- Linux under X11: resizing, minimizing and restoring with `xdotool` completes with exit 0 over
+  three trials, and `xwininfo` confirms the sizes. Before the fix the same test hung.
+- Headless Weston on Linux runs the example in CI (the `presentation-linux` job), using Mesa's
+  software Vulkan driver. Not yet run on GitHub's runners.
 
 Not yet tested: device loss, validation layers, and a real GPU on Linux.
 
