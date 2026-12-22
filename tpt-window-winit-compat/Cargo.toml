@@ -16,4 +16,6 @@ tpt-window = { path = "../tpt-window", version = "0.1.0" }
 
 [dev-dependencies]
 # Used only by tests/migration.rs, to run the same application on real winit and on the compat layer.
-winit = "0.30"
+# Default features are off so that winit's Wayland client-side decorations (sctk-adwaita, which
+# pulls in the unmaintained ttf-parser) are not built. The test does not need decorations.
+winit = { version = "0.30", default-features = false, features = ["x11", "wayland", "wayland-dlopen", "rwh_06"] }

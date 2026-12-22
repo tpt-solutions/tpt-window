@@ -15,6 +15,6 @@ categories = ["development-tools::profiling"]
 # The benchmark posts Win32 messages, so it only has dependencies on Windows.
 [target.'cfg(windows)'.dependencies]
 tpt-window = { path = "../tpt-window", version = "0.1.0" }
-winit = "0.30"
+winit = { version = "0.30", default-features = false, features = ["x11", "wayland", "wayland-dlopen", "rwh_06"] }
 raw-window-handle = "0.6"
 windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
