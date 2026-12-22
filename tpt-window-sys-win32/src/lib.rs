@@ -11,7 +11,9 @@
 //!   message; the command is applied on the loop thread during the next poll.
 //! * Per-monitor-v2 DPI awareness is enabled when the loop is created.
 //!
-//! Known gaps (see todo.md): touch/pen input, `transparent`, gamepads, IME composition.
+//! Known gaps (see todo.md): pen input, `transparent`, IME composition with a real input
+//! method (candidate placement is done). Touch down and move are done; touch lift is not
+//! verified here.
 #![cfg(windows)]
 #![warn(missing_docs)]
 // This crate is the FFI boundary; unsafe is expected and confined here.
@@ -219,6 +221,9 @@ struct WindowData {
     grab: AtomicU8,
     /// The window icon's `HICON` as an integer, or 0. Destroyed when replaced or on destroy.
     icon: AtomicIsize,
+    /// The `HWND` as an integer, or 0 once the window is destroyed (cleared at
+    /// WM_NCDESTROY). Shared with the window procedure so every reader sees the change.
+    hwnd: AtomicIsize,
     high_surrogate: AtomicU16,
     // Last reported client size, to avoid duplicate Resized events.
     last_w: AtomicI32,
@@ -487,6 +492,8 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
 
     match msg {
         WM_NCDESTROY => {
+            // Clear the handle first, so no reader can use it after the system frees it.
+            d.hwnd.store(0, Ordering::Release);
             // Give up raw mouse input if this window had it, so the next window gets it.
             release_raw_mouse_if_owner(hwnd);
             unsafe { ClipCursor(null()) };
@@ -1764,6 +1771,7 @@ impl EventLoopBackend for Win32EventLoop {
             theme: AtomicU8::new(theme_bits(system_theme())),
             grab: AtomicU8::new(0),
             icon: AtomicIsize::new(0),
+            hwnd: AtomicIsize::new(0),
             high_surrogate: AtomicU16::new(0),
             last_w: AtomicI32::new(0),
             last_h: AtomicI32::new(0),
@@ -1789,6 +1797,7 @@ impl EventLoopBackend for Win32EventLoop {
             )
         };
         if !hwnd.is_null() {
+            data.hwnd.store(hwnd as isize, Ordering::Release);
             // Ask for WM_TOUCH from this window's touch input.
             unsafe { RegisterTouchWindow(hwnd, 0) };
             // Files dropped from Explorer arrive as WM_DROPFILES.
@@ -1829,22 +1838,19 @@ impl EventLoopBackend for Win32EventLoop {
         if attrs.visible {
             unsafe { ShowWindow(hwnd, SW_SHOW) };
         }
-        Ok(Arc::new(Win32Window {
-            hwnd: AtomicIsize::new(hwnd as isize),
-            data,
-        }))
+        Ok(Arc::new(Win32Window { data }))
     }
 }
 
 /// A Win32 window.
 pub struct Win32Window {
-    hwnd: AtomicIsize,
     data: Arc<WindowData>,
 }
 
 impl Win32Window {
+    /// The live `HWND`, or null once the window has been destroyed.
     fn hwnd(&self) -> HWND {
-        self.hwnd.load(Ordering::Relaxed) as HWND
+        self.data.hwnd.load(Ordering::Acquire) as HWND
     }
 }
 
@@ -1862,11 +1868,11 @@ impl WindowBackend for Win32Window {
     }
 
     fn current_monitor(&self) -> Option<tpt_window_core::MonitorInfo> {
-        let hwnd = self.hwnd.load(Ordering::Relaxed);
-        if hwnd == 0 {
+        let hwnd = self.hwnd();
+        if hwnd.is_null() {
             return None;
         }
-        window_monitor(hwnd as HWND)
+        window_monitor(hwnd)
     }
 
     fn present_rgba(&self, frame: &[u8], width: u32, height: u32) -> Result<(), WindowError> {
@@ -1926,8 +1932,8 @@ impl WindowBackend for Win32Window {
     }
 
     fn raw_window_handle(&self) -> Result<RawWindowHandle, WindowError> {
-        let hwnd =
-            NonZeroIsize::new(self.hwnd.load(Ordering::Relaxed)).ok_or(WindowError::Destroyed)?;
+        let hwnd = NonZeroIsize::new(self.data.hwnd.load(Ordering::Acquire))
+            .ok_or(WindowError::Destroyed)?;
         let mut h = Win32WindowHandle::new(hwnd);
         h.hinstance = NonZeroIsize::new(hinstance() as isize);
         Ok(RawWindowHandle::Win32(h))
@@ -1943,15 +1949,22 @@ impl WindowBackend for Win32Window {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .push_back(command);
-        // PostMessage is thread-safe and also wakes a blocked `step`.
-        unsafe { PostMessageW(self.hwnd(), WM_TPT_COMMAND, 0, 0) };
+        // PostMessage is thread-safe and also wakes a blocked `step`. A null handle would
+        // post to the thread queue instead, so skip it once the window is gone.
+        let hwnd = self.hwnd();
+        if !hwnd.is_null() {
+            unsafe { PostMessageW(hwnd, WM_TPT_COMMAND, 0, 0) };
+        }
     }
 }
 
 impl Drop for Win32Window {
     fn drop(&mut self) {
         // DestroyWindow must run on the owning thread; ask it to.
-        unsafe { PostMessageW(self.hwnd(), WM_TPT_DESTROY, 0, 0) };
+        let hwnd = self.hwnd();
+        if !hwnd.is_null() {
+            unsafe { PostMessageW(hwnd, WM_TPT_DESTROY, 0, 0) };
+        }
     }
 }
 

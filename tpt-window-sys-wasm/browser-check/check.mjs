@@ -60,6 +60,44 @@ await page.evaluate(() => {
 await page.waitForTimeout(400);
 results.afterShrink = await now();
 
+// A press on the canvas released outside it still reports the release.
+await page.mouse.move(box.x + 20, box.y + 20);
+await page.mouse.down();
+await page.mouse.move(box.x + box.width + 150, box.y + box.height + 150, { steps: 6 });
+await page.mouse.up();
+await settle();
+results.afterReleaseOutside = await now();
+
+// A press and release that both happen off the canvas are not reported.
+await page.mouse.move(box.x + box.width + 150, box.y + box.height + 120);
+await page.mouse.down();
+await page.mouse.up();
+await settle();
+results.afterOffCanvasClick = await now();
+
+// Space is consumed by the canvas (the page does not scroll); Ctrl+A keeps its browser meaning.
+await page.evaluate(() => {
+  window.__prevented = {};
+  window.addEventListener('keydown', (e) => { window.__prevented[e.key] = e.defaultPrevented; });
+});
+await page.mouse.move(box.x + 20, box.y + 20);
+await page.mouse.down();
+await page.mouse.up();
+await page.keyboard.press(' ');
+await page.keyboard.press('Control+a');
+await settle();
+results.defaultPrevented = await page.evaluate(() => window.__prevented);
+
+// Device pixel ratio changes are not checked here: Chromium's device-metrics emulation does not
+// notify `(resolution)` media-query listeners, so a monitor move cannot be simulated in this harness.
+
+// A collapsed canvas has no size: no Resized event with a zero dimension.
+await page.evaluate(() => { document.querySelector('canvas').style.display = 'none'; });
+await page.waitForTimeout(400);
+results.afterCollapse = await now();
+await page.evaluate(() => { document.querySelector('canvas').style.display = ''; });
+await page.waitForTimeout(400);
+
 for (const [k, v] of Object.entries(results)) console.log(k.padEnd(14), JSON.stringify(v));
 console.log('errors:', errors.length ? errors : 'none');
 await browser.close();

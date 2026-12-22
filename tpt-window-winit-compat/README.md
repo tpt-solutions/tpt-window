@@ -46,6 +46,11 @@ run_app(&mut App::default()).unwrap();
   for the event mapping.
 - **Yield points are skipped.** tpt-window's per-frame `YieldPoint` events are not passed to
   the handler.
+- **One fewer idle callback on exit (Windows).** After `ctx.exit()` is called in
+  `about_to_wait`, winit runs `about_to_wait` once more before it stops; this layer stops at
+  once. An application that counts idle ticks, or does work in `about_to_wait` after
+  requesting exit, will see one fewer call. `tests/migration.rs` runs the same application on
+  winit and on this layer and checks this difference.
 
 ## Changes
 

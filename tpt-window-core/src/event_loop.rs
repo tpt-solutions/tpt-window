@@ -62,6 +62,12 @@ impl EventLoop {
 
     /// Blocking step: waits up to `timeout` for events, then behaves like
     /// [`poll_events`](Self::poll_events).
+    ///
+    /// The wait is not cut short when nothing is pending: `step(timeout)` waits the full
+    /// `timeout` on an idle window. A loop paced by the display (for example one that
+    /// presents with vsync) should pass [`Duration::ZERO`] and let the present block, or it
+    /// will run at `1 / timeout` frames per second. On Windows, a modal drag or resize
+    /// blocks the loop inside the system, so no events arrive until the user lets go.
     pub fn step(&mut self, sink: &mut EventSink<'_>, timeout: Duration) -> PollStatus {
         let status = self.inner.wait(sink, timeout);
         self.finish_frame(sink, status)

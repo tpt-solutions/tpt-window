@@ -13,3 +13,7 @@ categories = ["gui", "game-development"]
 
 [dependencies]
 tpt-window = { path = "../tpt-window", version = "0.1.0" }
+
+[dev-dependencies]
+# Used only by tests/migration.rs, to run the same application on real winit and on the compat layer.
+winit = "0.30"

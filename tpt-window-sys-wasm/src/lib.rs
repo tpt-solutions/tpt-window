@@ -155,9 +155,14 @@ impl EventLoopBackend for WebEventLoop {
             observer: RefCell::new(None),
             theme: RefCell::new(None),
             last_theme: Cell::new(None),
+            window_listeners: RefCell::new(Vec::new()),
+            buttons_pressed: Cell::new(0),
+            dpr_query: RefCell::new(None),
+            dpr_retired: RefCell::new(Vec::new()),
         });
         install_listeners(&ctx);
         ctx.sync_size();
+        ctx.watch_dpr();
         // The page's light or dark preference. It is reported once when the window is made, and
         // again whenever the browser's setting changes.
         if let Some(query) = web_sys::window()
@@ -209,6 +214,17 @@ struct Ctx {
     theme: RefCell<Option<(web_sys::MediaQueryList, DomListener)>>,
     /// The last theme reported, so `ThemeChanged` is sent only on a change.
     last_theme: Cell<Option<Theme>>,
+    /// Document-level listeners (pointer release outside the canvas), removed on drop.
+    window_listeners: RefCell<Vec<(&'static str, DomListener)>>,
+    /// Mouse buttons pressed on the canvas (bit = `MouseButton` index), so a release
+    /// elsewhere on the page is reported only for a press that started on the canvas.
+    buttons_pressed: Cell<u8>,
+    /// The `(resolution: Ndppx)` query that tells when the device pixel ratio changes, and its
+    /// listener. Replaced each time the ratio changes, since the query names one ratio.
+    dpr_query: RefCell<Option<(web_sys::MediaQueryList, DomListener)>>,
+    /// Listeners replaced by a new DPR query. They are kept until drop, because a listener
+    /// cannot be freed while its own call is still on the stack.
+    dpr_retired: RefCell<Vec<(web_sys::MediaQueryList, DomListener)>>,
 }
 
 impl Ctx {
@@ -223,6 +239,26 @@ impl Ctx {
         web_sys::window().map_or(1.0, |w| w.device_pixel_ratio())
     }
 
+    /// Watches for the device pixel ratio to change, which a window moved to another display
+    /// causes without any change to the CSS size. A `(resolution)` query names one ratio, so
+    /// when it fires the query is replaced for the new ratio.
+    fn watch_dpr(self: &Rc<Self>) {
+        let Some(win) = web_sys::window() else { return };
+        let query_text = format!("(resolution: {}dppx)", Self::dpr());
+        let Some(query) = win.match_media(&query_text).ok().flatten() else {
+            return;
+        };
+        let c = self.clone();
+        let listener: DomListener = Closure::<dyn FnMut(DomEvent)>::new(move |_e: DomEvent| {
+            c.sync_size();
+            c.watch_dpr();
+        });
+        let _ = query.add_event_listener_with_callback("change", listener.as_ref().unchecked_ref());
+        if let Some(old) = self.dpr_query.borrow_mut().replace((query, listener)) {
+            self.dpr_retired.borrow_mut().push(old);
+        }
+    }
+
     /// Re-reads the CSS size and DPR, resizes the backing store, emits events.
     fn sync_size(&self) {
         let dpr = Self::dpr();
@@ -232,6 +268,11 @@ impl Ctx {
         let h = (f64::from(self.canvas.client_height()) * dpr)
             .round()
             .max(0.0) as u32;
+        // A hidden or collapsed canvas has no size to draw into. Keep the last real size, so
+        // wgpu never sees a zero-sized surface.
+        if w == 0 || h == 0 {
+            return;
+        }
         let size = PhysicalSize::new(w, h);
         let old = self.state.snapshot();
         if w > 0 && h > 0 && (old.size != size || self.canvas.width() != w) {
@@ -287,6 +328,33 @@ fn listen<E: JsCast + 'static>(ctx: &Ctx, name: &'static str, mut f: impl FnMut(
     ctx.listeners.borrow_mut().push((name, closure));
 }
 
+/// Like [`listen`], for events that must reach the document (pointer release).
+fn listen_window<E: JsCast + 'static>(
+    ctx: &Ctx,
+    name: &'static str,
+    mut f: impl FnMut(E) + 'static,
+) {
+    let closure =
+        Closure::<dyn FnMut(DomEvent)>::new(move |e: DomEvent| f(e.unchecked_into::<E>()));
+    if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
+        let target: &EventTarget = doc.as_ref();
+        let _ = target.add_event_listener_with_callback(name, closure.as_ref().unchecked_ref());
+    }
+    ctx.window_listeners.borrow_mut().push((name, closure));
+}
+
+/// Index of a button in `Ctx::buttons_pressed` (0..8). Buttons beyond the eighth share bit 7.
+fn button_index(b: MouseButton) -> u8 {
+    match b {
+        MouseButton::Left => 0,
+        MouseButton::Middle => 1,
+        MouseButton::Right => 2,
+        MouseButton::Back => 3,
+        MouseButton::Forward => 4,
+        MouseButton::Other(n) => (n.min(7)) as u8,
+    }
+}
+
 fn button(b: i16) -> MouseButton {
     match b {
         0 => MouseButton::Left,
@@ -314,21 +382,31 @@ fn install_listeners(ctx: &Rc<Ctx>) {
     listen(ctx, "mouseleave", move |_: DomEvent| {
         c.push(WindowEvent::CursorLeft)
     });
-    for (name, state) in [
-        ("mousedown", ElementState::Pressed),
-        ("mouseup", ElementState::Released),
-    ] {
-        let c = ctx.clone();
-        listen(ctx, name, move |e: MouseEvent| {
-            if state == ElementState::Pressed {
-                let _ = c.canvas.focus();
-            }
-            c.push(WindowEvent::MouseInput {
-                state,
-                button: button(e.button()),
-            });
+    let c = ctx.clone();
+    listen(ctx, "mousedown", move |e: MouseEvent| {
+        let b = button(e.button());
+        c.buttons_pressed
+            .set(c.buttons_pressed.get() | (1 << button_index(b)));
+        let _ = c.canvas.focus();
+        c.push(WindowEvent::MouseInput {
+            state: ElementState::Pressed,
+            button: b,
         });
-    }
+    });
+    // Released on the document, not the canvas, so a drag that ends outside the canvas still
+    // reports its release. Only a button pressed on the canvas is reported.
+    let c = ctx.clone();
+    listen_window(ctx, "mouseup", move |e: MouseEvent| {
+        let b = button(e.button());
+        let bit = 1 << button_index(b);
+        if c.buttons_pressed.get() & bit != 0 {
+            c.buttons_pressed.set(c.buttons_pressed.get() & !bit);
+            c.push(WindowEvent::MouseInput {
+                state: ElementState::Released,
+                button: b,
+            });
+        }
+    });
     let c = ctx.clone();
     listen(ctx, "contextmenu", move |e: DomEvent| {
         e.prevent_default();
@@ -368,6 +446,16 @@ fn install_listeners(ctx: &Rc<Ctx>) {
                 e.meta_key(),
             ));
             let key_code = key_code(&e);
+            // Keys go to the application, not the page. Shortcuts with Ctrl or Meta keep their
+            // browser meaning (reload, tab switch), and IME composition is left alone.
+            if state == ElementState::Pressed
+                && !e.ctrl_key()
+                && !e.meta_key()
+                && !e.is_composing()
+                && e.key() != "Process"
+            {
+                e.prevent_default();
+            }
             c.push(WindowEvent::KeyboardInput {
                 state,
                 key_code,
@@ -591,6 +679,18 @@ impl Drop for WebWindow {
             observer.disconnect();
         }
         if let Some((query, listener)) = ctx.theme.borrow_mut().take() {
+            let _ = query
+                .remove_event_listener_with_callback("change", listener.as_ref().unchecked_ref());
+        }
+        for (name, closure) in ctx.window_listeners.borrow_mut().drain(..) {
+            if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
+                let target: &EventTarget = doc.as_ref();
+                let _ = target
+                    .remove_event_listener_with_callback(name, closure.as_ref().unchecked_ref());
+            }
+        }
+        let current = ctx.dpr_query.borrow_mut().take();
+        for (query, listener) in current.into_iter().chain(ctx.dpr_retired.borrow_mut().drain(..)) {
             let _ = query
                 .remove_event_listener_with_callback("change", listener.as_ref().unchecked_ref());
         }
