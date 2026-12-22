@@ -5,8 +5,8 @@
 //! `cargo run -p tpt-window --example file_drop`
 //!
 //! Drag a file from Explorer onto the window. Set `TPT_EXAMPLE_SECONDS=20` to auto-exit.
-//! Hovering is reported on the web and on platforms with full drag-and-drop support; on Windows
-//! only the drop itself is reported for now.
+//! Only Windows reports file drops so far (hover, drop and cancel through OLE). X11, Cocoa and
+//! web do not emit these events yet. This example ignores hover events and prints drops only.
 
 use std::time::{Duration, Instant};
 

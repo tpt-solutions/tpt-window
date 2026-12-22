@@ -9,7 +9,8 @@
 //! * `WindowBackend` requires `Send + Sync`; wasm32-unknown-unknown is single-threaded
 //!   (no `atomics` target feature), which is what makes the `unsafe impl`s below sound.
 //!
-//! **Status:** compile-checked only; not yet exercised in a browser (see todo.md).
+//! **Status:** rendering verified in Edge (WebGPU). Input and resize verified in Chromium with the
+//! `browser-check` harness. Firefox and Safari are not verified (see todo.md).
 #![cfg(target_arch = "wasm32")]
 #![warn(missing_docs)]
 
