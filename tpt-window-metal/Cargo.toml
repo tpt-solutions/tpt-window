@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+[package]
+name = "tpt-window-metal"
+description = "tpt-window-metal: Metal layer and frame presentation for tpt-window windows (macOS only)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+keywords = ["metal", "macos", "rendering", "windowing"]
+categories = ["rendering", "game-development"]
+
+[dependencies]
+tpt-window = { path = "../tpt-window", version = "0.1.0" }
+
+# The macOS-only bindings. All MIT OR Apache-2.0, and already in the lockfile through the Cocoa
+# backend and wgpu.
+[target.'cfg(target_os = "macos")'.dependencies]
+raw-window-handle = "0.6"
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSString", "NSError"] }
+objc2-core-foundation = { version = "0.3", features = ["CFData"] }
+objc2-app-kit = { version = "0.3", features = ["NSView", "NSWindow", "NSResponder", "NSGraphics"] }
+objc2-quartz-core = { version = "0.3", features = ["CAMetalLayer", "CALayer"] }
+objc2-metal = { version = "0.3", features = [
+    "MTLDevice",
+    "MTLCommandQueue",
+    "MTLCommandBuffer",
+    "MTLRenderCommandEncoder",
+    "MTLRenderPass",
+    "MTLRenderPipeline",
+    "MTLLibrary",
+    "MTLDrawable",
+    "MTLTexture",
+    "MTLPixelFormat",
+    "MTLPipeline",
+] }
