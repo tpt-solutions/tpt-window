@@ -193,6 +193,27 @@ jobs:
           cargo run -p tpt-window --example record_replay -- replay "$RUNNER_TEMP/session.tptrec"
           cargo run -p tpt-window-test-utils --example headless_test
 
+  # The same windowing examples on a real macOS runner (Cocoa backend). Advisory for now: the
+  # Cocoa path has not run on AppKit yet, so a failure is reported without failing the build.
+  # Remove continue-on-error once it passes here.
+  examples-macos:
+    runs-on: macos-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Run the windowing examples
+        shell: bash
+        env:
+          TPT_EXAMPLE_SECONDS: "2"
+        run: |
+          for ex in hello_window hello_run event_dump input_state multi_window file_drop; do
+            cargo run -p tpt-window --example "$ex"
+          done
+          cargo run -p tpt-window --example record_replay -- record "$RUNNER_TEMP/session.tptrec" 2
+          cargo run -p tpt-window --example record_replay -- replay "$RUNNER_TEMP/session.tptrec"
+
   # Undefined-behaviour checks on the pure-Rust core: the ring, the codec and the channel.
   miri:
     runs-on: ubuntu-latest
