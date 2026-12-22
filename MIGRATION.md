@@ -67,11 +67,12 @@ Things that change because of this:
 | `CursorEntered` / `CursorLeft`              | `CursorEntered` / `CursorLeft`                        | macOS: not run yet (see gaps). |
 | `MouseInput { state, button, .. }`          | `MouseInput { state, button }`                        | |
 | `MouseWheel { delta, phase, .. }`           | `MouseWheel { delta, phase }`                         | |
-| `Touch(Touch)`                              | `Touch(TouchEvent)`                                   | `force` is `f32`. Touch lift is not verified on Windows. |
+| `Touch(Touch)`                              | `Touch(TouchEvent)`                                   | `force` is `f32`. On Windows, down and lift are checked with injected touch. |
 | `RedrawRequested`                           | `RedrawRequested`                                     | Call `window.request_redraw()` to get one. |
 | `ModifiersChanged`                          | **none**                                              | Track modifier keys yourself from `KeyboardInput` (see below). |
-| `DroppedFile` / `HoveredFile` / `HoveredFileCancelled` | **none**                                  | Not provided. |
-| `ActivationTokenDone`, `ThemeChanged`, `TouchpadMagnify`, `SmartMagnify`, `TouchpadRotate`, `TouchpadPressure`, `AxisMotion` | **none** | Not provided. |
+| `DroppedFile` / `HoveredFile` / `HoveredFileCancelled` | `FileDropped` / `FileHovered` / `FileHoverCancelled` | Paths arrive in chunks (`continued` until the last); `PathAssembler` rebuilds them. Windows only so far. |
+| `ThemeChanged(Theme)`                       | `ThemeChanged(Theme)`                                 | Reported on Windows, macOS (compile-checked) and the web. |
+| `ActivationTokenDone`, `TouchpadMagnify`, `SmartMagnify`, `TouchpadRotate`, `TouchpadPressure`, `AxisMotion` | **none** | Not provided. |
 | (device events) `DeviceEvent::MouseMotion`  | `RawMouseMotion { dx, dy }`                           | Only the window that registered for raw input gets it (Windows). |
 | (no winit equivalent)                       | `YieldPoint { frame_number, timestamp_ns }`           | Once per frame. |
 | (no winit equivalent)                       | `GamepadConnected` / `GamepadDisconnected`            | Gamepad input is in the separate `tpt-window-gamepad` crate. |
@@ -148,7 +149,7 @@ Check these before you migrate. Each one is tracked in `todo.md`.
 - **IME on Cocoa, Wayland and X11** is not started. Win32 is written but not yet verified
   with a Japanese or Chinese input method.
 - **Cursor**: no visibility, grab, icon or custom cursor.
-- **Fullscreen, icons, window levels and themes** are not provided.
+- **Fullscreen, icons and window levels** are not provided on every platform. Themes are reported on Windows, macOS and the web.
 - **Transparency** (`with_transparent`) needs a composition swapchain in the renderer. Setting
   the flag alone gives a white window on Windows.
 - **Clipboard** is deferred to tpt-archon.

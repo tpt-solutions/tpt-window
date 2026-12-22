@@ -124,9 +124,9 @@ and has no effect.
 | IME commit                       | Tested  | Compiled | Partial (keysym, no IME) | Compiled | Compiled |
 | IME composition and placement    | Partial (placement tested, real input method not) | No | No | No | No |
 | Raw mouse motion                 | Tested  | No       | No      | No       | No      |
-| Touch                            | Partial (down and move tested) | No | No | No | No |
+| Touch                            | Partial (down, move and lift tested with injected touch) | No | No | No | No |
 | Monitors and current monitor     | Tested  | Compiled | Partial (one screen) | No | Partial (one screen) |
-| Theme (light or dark)            | Tested  | No       | No      | No       | Compiled |
+| Theme (light or dark)            | Tested  | Compiled | No      | No       | Compiled |
 | Cursor visibility                | Tested  | Compiled | Compiled| No       | Compiled|
 | Cursor grab                      | Tested (confine) | No | Compiled | No | Partial (lock only) |
 | Window icon                      | Tested  | No       | Compiled| No       | No      |
@@ -134,7 +134,7 @@ and has no effect.
 | Maximize and minimize            | Tested  | Compiled | Compiled| Partial  | No      |
 | Decorations and fullscreen       | Tested  | Compiled | Compiled| Partial  | No      |
 | Always on top                    | Tested  | Compiled | Compiled| No       | No      |
-| File drop                        | Partial (drop tested by chunking only; no hover) | No | No | No | No |
+| File drop                        | Partial (hover and drop through OLE, tested with a fake data object; no real drag) | No | No | No | No |
 | Cross-thread wake (`EventLoopProxy`) | Tested | No    | Compiled | Compiled | No   |
 | Menu (Quit, Cmd+Q)               | No      | Compiled | No      | No       | No      |
 
@@ -156,6 +156,7 @@ and has no effect.
 | `tpt-window-winit-compat` | A winit 0.30 style `ApplicationHandler` and `run_app` over tpt-window's `step` loop, for migrating winit apps. |
 | `tpt-window-memfd`       | Shared-memory transport for the display protocol (Linux). |
 | `tpt-window-bevy`        | Bevy ECS integration: the window, input and event loop as resources. |
+| `tpt-window-server`      | Display server side of the display protocol: the session state machine (handshake, windows, frame rules). No I/O yet. |
 | `tpt-window-bench`       | Benchmark against winit 0.30 on the same loop. Not published. |
 
 Each crate has its own README and CHANGELOG.
