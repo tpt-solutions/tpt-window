@@ -1,6 +1,6 @@
 [package]
 name = "tpt-window-sys-x11"
-description = "tpt-window-sys-x11: part of the tpt-window windowing layer for the TPT AV Stack"
+description = "X11 (Xlib) backend for tpt-window, loaded at run time: windows, key repeat, window state"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

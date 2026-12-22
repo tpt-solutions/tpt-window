@@ -1,6 +1,6 @@
 [package]
 name = "tpt-window"
-description = "tpt-window: part of the tpt-window windowing layer for the TPT AV Stack"
+description = "Engine-first windowing, input and surface management for Rust: you own the loop, events go through your queue"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

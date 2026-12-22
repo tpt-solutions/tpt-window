@@ -2,6 +2,10 @@
 name = "tpt-window-fuzz"
 version = "0.0.0"
 publish = false
+description = "Fuzz targets for the tpt-window codec, protocol decoder, frame ring and session-log verifier"
+readme = "README.md"
+keywords = ["fuzzing", "codec", "protocol", "ring-buffer", "windowing"]
+categories = ["development-tools::testing"]
 edition = "2024"
 
 [package.metadata]

@@ -1,6 +1,6 @@
 [package]
 name = "tpt-window-test-utils"
-description = "tpt-window-test-utils: part of the tpt-window windowing layer for the TPT AV Stack"
+description = "Headless backend and test helpers for tpt-window: scripted events, replays and scenarios, no display"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

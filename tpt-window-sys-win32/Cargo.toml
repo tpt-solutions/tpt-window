@@ -1,6 +1,6 @@
 [package]
 name = "tpt-window-sys-win32"
-description = "tpt-window-sys-win32: part of the tpt-window windowing layer for the TPT AV Stack"
+description = "Windows (Win32) backend for tpt-window: message pump, DPI, raw input, touch, IME, OLE file drop"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

@@ -8,6 +8,9 @@ authors.workspace = true
 repository.workspace = true
 rust-version.workspace = true
 publish = false
+readme = "README.md"
+keywords = ["benchmark", "winit", "event-loop", "latency", "windowing"]
+categories = ["development-tools::profiling"]
 
 # The benchmark posts Win32 messages, so it only has dependencies on Windows.
 [target.'cfg(windows)'.dependencies]

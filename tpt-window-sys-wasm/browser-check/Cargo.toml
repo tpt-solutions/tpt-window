@@ -3,6 +3,9 @@ name = "wasm-browser-check"
 version = "0.0.0"
 edition = "2024"
 publish = false
+readme = "README.md"
+keywords = ["wasm", "playwright", "browser-testing", "canvas", "windowing"]
+categories = ["development-tools::testing", "wasm"]
 description = "Browser check harness for the tpt-window web backend (not published)"
 
 [lib]
