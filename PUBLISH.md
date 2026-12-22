@@ -21,28 +21,28 @@ Tiers are set by the workspace path dependencies. A crate is in tier N+1 if it d
 
 | # | Crate | Tier | Depends on (path, published) | Published | Dry-run | Notes |
 |---|-------|------|------------------------------|-----------|---------|-------|
-| 1 | `tpt-window-core` | 0 | none | [ ] | [ ] re-run | Core types, traits, event queue, protocol |
-| 2 | `tpt-window-archon` | 1 | core | [ ] | [ ] re-run | Capability-signed events. Adds `ed25519-dalek` 3 |
-| 3 | `tpt-window-gamepad` | 1 | none | [ ] | [ ] re-run | Optional, `gilrs` |
-| 4 | `tpt-window-shm` | 1 | none | [ ] | [ ] re-run | Shared-memory transport (Windows) |
-| 5 | `tpt-window-memfd` | 1 | none | [ ] | [ ] re-run | Shared-memory transport (Linux) |
-| 6 | `tpt-window-test-utils` | 1 | core (dev: core `ecs`) | [ ] | [ ] re-run | Headless backend. Dev-dependency of the facade and bevy |
-| 7 | `tpt-window-sys-win32` | 1 | core | [ ] | [ ] re-run | Windows backend |
-| 8 | `tpt-window-sys-cocoa` | 1 | core | [ ] | [ ] re-run | macOS backend, compile-checked only |
-| 9 | `tpt-window-sys-x11` | 1 | core | [ ] | [ ] re-run | Linux X11 backend |
-| 10 | `tpt-window-sys-wayland` | 1 | core | [ ] | [ ] re-run | Linux Wayland backend |
-| 11 | `tpt-window-sys-wasm` | 1 | core | [ ] | [ ] re-run | Web backend |
-| 12 | `tpt-window-server` | 1 | core | [ ] | [ ] re-run | Display server state machine. No I/O yet |
-| 13 | `tpt-window` | 2 | core, archon, gamepad, all sys-* (dev: test-utils) | [ ] | [ ] re-run | Facade. Needs tier 1 on the registry first |
-| 14 | `tpt-window-winit-compat` | 3 | tpt-window | [ ] | [ ] re-run | winit 0.30 style `ApplicationHandler` |
-| 15 | `tpt-window-bevy` | 3 | tpt-window, core, test-utils (dev) | [ ] | [ ] re-run | Bevy ECS resources and pump |
-| 16 | `tpt-window-dx12` | 3 | tpt-window (Windows target only) | [ ] | [ ] re-run | Direct3D 12 presentation helper |
-| 17 | `tpt-window-vulkan` | 3 | tpt-window | [ ] | [ ] re-run | Vulkan presentation helper |
-| 18 | `tpt-window-metal` | 3 | tpt-window (macOS target only) | [ ] | [ ] re-run | Metal presentation helper, compile-checked only |
+| 1 | `tpt-window-core` | 0 | none | [ ] | [x] passes (2026-12-23) | Core types, traits, event queue, protocol |
+| 2 | `tpt-window-archon` | 1 | core | [ ] | [x] passes (2026-12-23) | Capability-signed events. Adds `ed25519-dalek` 3 |
+| 3 | `tpt-window-gamepad` | 1 | none | [ ] | [x] passes (2026-12-23) | Optional, `gilrs` |
+| 4 | `tpt-window-shm` | 1 | none | [ ] | [x] passes (2026-12-23) | Shared-memory transport (Windows) |
+| 5 | `tpt-window-memfd` | 1 | none | [ ] | [x] passes (2026-12-23) | Shared-memory transport (Linux) |
+| 6 | `tpt-window-test-utils` | 1 | core (dev: core `ecs`) | [ ] | [x] passes (2026-12-23) | Headless backend. Dev-dependency of the facade and bevy |
+| 7 | `tpt-window-sys-win32` | 1 | core | [ ] | [x] passes (2026-12-23) | Windows backend |
+| 8 | `tpt-window-sys-cocoa` | 1 | core | [ ] | [x] passes (2026-12-23) | macOS backend, compile-checked only |
+| 9 | `tpt-window-sys-x11` | 1 | core | [ ] | [x] passes (2026-12-23) | Linux X11 backend |
+| 10 | `tpt-window-sys-wayland` | 1 | core | [ ] | [x] passes (2026-12-23) | Linux Wayland backend |
+| 11 | `tpt-window-sys-wasm` | 1 | core | [ ] | [x] passes (2026-12-23) | Web backend |
+| 12 | `tpt-window-server` | 1 | core | [ ] | [x] passes (2026-12-23) | Display server state machine. No I/O yet |
+| 13 | `tpt-window` | 2 | core, archon, gamepad, all sys-* (dev: test-utils) | [ ] | [x] passes (2026-12-23) | Facade. Needs tier 1 on the registry first |
+| 14 | `tpt-window-winit-compat` | 3 | tpt-window | [ ] | [x] passes (2026-12-23) | winit 0.30 style `ApplicationHandler` |
+| 15 | `tpt-window-bevy` | 3 | tpt-window, core, test-utils (dev) | [ ] | [x] passes (2026-12-23) | Bevy ECS resources and pump |
+| 16 | `tpt-window-dx12` | 3 | tpt-window (Windows target only) | [ ] | [x] passes (2026-12-23) | Direct3D 12 presentation helper |
+| 17 | `tpt-window-vulkan` | 3 | tpt-window | [ ] | [x] passes (2026-12-23) | Vulkan presentation helper |
+| 18 | `tpt-window-metal` | 3 | tpt-window (macOS target only) | [ ] | [x] passes (2026-12-23) | Metal presentation helper, compile-checked only |
 
 Tier 1 crates depend only on `tpt-window-core` or on nothing in the workspace. Tier 3 includes the GPU helpers because they depend on the facade. Confirm the tiers with `cargo tree -p <crate> --depth 1` before publishing.
 
-The last recorded dry-run pass (2026-11-27, see the release log) predates the crate metadata changes made on 2026-12-23 (`description` fields and the expanded READMEs). Re-run the dry-runs before publishing. Cargo resolves the workspace's path dependencies against each other in `--workspace` mode, so no crate has to be on the registry first. The per-crate dry-runs in the publish procedure only work once the tier before is live.
+Dry-runs were re-run on 2026-12-23 after the metadata and README changes, and all 18 crates pass (see the release log). The 2026-11-27 pass predates those changes. Re-run before publishing, because the tree will change again. Cargo resolves the workspace's path dependencies against each other in `--workspace` mode, so no crate has to be on the registry first. The per-crate dry-runs in the publish procedure only work once the tier before is live.
 
 ## Blockers
 
@@ -58,6 +58,7 @@ Gating work for the release (Phase 6 A is done):
 
 - [ ] `git status` is clean and on `master`, at the commit to be released. Record the SHA here: ________
 - [ ] `cargo deny check` passes (licences, bans, sources).
+- [x] Yanked dependencies are updated (2026-12-23). `cargo update -p` moved `pin-project-lite` to 0.2.19, `serde`, `serde_core` and `serde_derive` to 1.0.230, and `owned_ttf_parser` to 0.25.3 in `Cargo.lock`. The workspace dry-run that followed reports no yanked warnings. Only `Cargo.lock` changed. The yanked versions were a lockfile issue, not a publish blocker.
 - [ ] `cargo test --workspace` passes on Windows. CI is green on the release commit.
 - [ ] `cargo +1.85 test --workspace --no-run` passes (MSRV).
 - [ ] `cargo semver-checks` (or the CI `semver` job) passes. Nothing is published yet, so this is a sanity check against the first commit.
@@ -119,3 +120,6 @@ Notes:
 | 2026-11-27 | `cargo publish --dry-run -p tpt-window-core` | Passed (33 files, 180.5 KiB packaged) |
 | 2026-11-27 | `cargo publish --dry-run --workspace --allow-dirty` | Exit 0 with the 15 crates then listed, all packaged and verified, no errors or warnings. Verified on Windows only, so Linux, macOS and wasm code paths are not compiled in the verify step. Tracked files were clean; only this untracked PUBLISH.md was present (`--allow-dirty` was passed anyway) |
 | 2026-12-23 | Review of this file against the workspace | Found 18 publishable crates, not 15: `tpt-window-server`, `-dx12`, `-vulkan` and `-metal` were missing. Re-tiered them. Confirmed the licence files are still absent from every crate directory. No dry-run or publish was run |
+| 2026-12-23 | `cargo publish --dry-run -p tpt-window-core` | Passed. 33 files, 193.7 KiB packaged, verified. Warns that `pin-project-lite` 0.2.17 in `Cargo.lock` is yanked |
+| 2026-12-23 | `cargo publish --dry-run --workspace` | Exit 0. All 18 crates packaged and verified, each aborted at upload as intended. Warnings: `pin-project-lite` 0.2.17, `serde` 1.0.229, `serde_core` 1.0.229 and `serde_derive` 1.0.229 are yanked in `Cargo.lock`. No licence file is in any package, so the licence blocker still holds. Run on Windows only |
+| 2026-12-23 | `cargo update -p pin-project-lite -p serde -p serde_core -p serde_derive -p owned_ttf_parser`, then `cargo publish --dry-run --workspace` | Lockfile moved to non-yanked versions. Dry-run exit 0, 18 crates packaged, no yanked warnings. Only `Cargo.lock` and `PUBLISH.md` changed. Licence blocker unchanged |
