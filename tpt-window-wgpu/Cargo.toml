@@ -13,6 +13,6 @@ categories = ["rendering", "game-development"]
 
 [dependencies]
 tpt-window = { path = "../tpt-window", version = "0.1.0" }
-wgpu = "30"
+wgpu = "31"
 pollster = "1.0"
 
