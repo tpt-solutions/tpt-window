@@ -1,48 +1,58 @@
 # Publishing to crates.io
 
 Tracks the first release (`0.1.0`) of the tpt-window workspace to crates.io.
-Nothing has been published yet. Update the checkboxes and the status table as work lands.
+Nothing has been published yet, and no release tag exists. Update the checkboxes and the status table as work lands.
 
 Related: [todo.md](todo.md) (Phase 5 and Phase 6 C, "Publish to crates.io"), [MIGRATION.md](MIGRATION.md), [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Scope
 
-15 crates are published. `tpt-window-bench` is excluded (`publish = false`, a benchmark that is never shipped).
+18 crates are published. Three workspace members are not:
 
-All crates share `version = "0.1.0"` through `[workspace.package]`, so they are released together at the same version.
+- `tpt-window-bench` (`publish = false`, a benchmark that is never shipped).
+- `tpt-window-fuzz` in `fuzz/` (`publish = false`, and excluded from the workspace).
+- `tpt-window-raster` (excluded from the workspace, because it depends on `tpt-raster` by a sibling path). It cannot be published until that path dependency is on the registry.
+
+All published crates share `version = "0.1.0"` through `[workspace.package]`, so they are released together at the same version.
 
 ## Status
 
+Tiers are set by the workspace path dependencies. A crate is in tier N+1 if it depends on a tier N crate.
+
 | # | Crate | Tier | Depends on (path, published) | Published | Dry-run | Notes |
 |---|-------|------|------------------------------|-----------|---------|-------|
-| 1 | `tpt-window-core` | 0 | none | [ ] | [x] passes (2026-11-27) | Core types, traits, event queue |
-| 2 | `tpt-window-archon` | 1 | core | [ ] | [x] | Capability-signed events. Adds `ed25519-dalek` 3 |
-| 3 | `tpt-window-gamepad` | 1 | none | [ ] | [x] | Optional, `gilrs` |
-| 4 | `tpt-window-shm` | 1 | none | [ ] | [x] | Shared-memory transport (Windows) |
-| 5 | `tpt-window-memfd` | 1 | none | [ ] | [x] | Shared-memory transport (Linux) |
-| 6 | `tpt-window-test-utils` | 1 | core (dev: core `ecs`) | [ ] | [x] | Dev-dependency of bevy |
-| 7 | `tpt-window-sys-win32` | 1 | core | [ ] | [x] | Windows backend |
-| 8 | `tpt-window-sys-cocoa` | 1 | core | [ ] | [x] | macOS backend, CI-only check |
-| 9 | `tpt-window-sys-x11` | 1 | core | [ ] | [x] | Linux X11 backend |
-| 10 | `tpt-window-sys-wayland` | 1 | core | [ ] | [x] | Linux Wayland backend |
-| 11 | `tpt-window-sys-wasm` | 1 | core | [ ] | [x] | Web backend |
-| 12 | `tpt-window` | 2 | archon, gamepad, all sys-* (dev: test-utils) | [ ] | [x] | Facade. Needs tier 1 on the registry first |
+| 1 | `tpt-window-core` | 0 | none | [ ] | [ ] re-run | Core types, traits, event queue, protocol |
+| 2 | `tpt-window-archon` | 1 | core | [ ] | [ ] re-run | Capability-signed events. Adds `ed25519-dalek` 3 |
+| 3 | `tpt-window-gamepad` | 1 | none | [ ] | [ ] re-run | Optional, `gilrs` |
+| 4 | `tpt-window-shm` | 1 | none | [ ] | [ ] re-run | Shared-memory transport (Windows) |
+| 5 | `tpt-window-memfd` | 1 | none | [ ] | [ ] re-run | Shared-memory transport (Linux) |
+| 6 | `tpt-window-test-utils` | 1 | core (dev: core `ecs`) | [ ] | [ ] re-run | Headless backend. Dev-dependency of the facade and bevy |
+| 7 | `tpt-window-sys-win32` | 1 | core | [ ] | [ ] re-run | Windows backend |
+| 8 | `tpt-window-sys-cocoa` | 1 | core | [ ] | [ ] re-run | macOS backend, compile-checked only |
+| 9 | `tpt-window-sys-x11` | 1 | core | [ ] | [ ] re-run | Linux X11 backend |
+| 10 | `tpt-window-sys-wayland` | 1 | core | [ ] | [ ] re-run | Linux Wayland backend |
+| 11 | `tpt-window-sys-wasm` | 1 | core | [ ] | [ ] re-run | Web backend |
+| 12 | `tpt-window-server` | 1 | core | [ ] | [ ] re-run | Display server state machine. No I/O yet |
+| 13 | `tpt-window` | 2 | core, archon, gamepad, all sys-* (dev: test-utils) | [ ] | [ ] re-run | Facade. Needs tier 1 on the registry first |
+| 14 | `tpt-window-winit-compat` | 3 | tpt-window | [ ] | [ ] re-run | winit 0.30 style `ApplicationHandler` |
+| 15 | `tpt-window-bevy` | 3 | tpt-window, core, test-utils (dev) | [ ] | [ ] re-run | Bevy ECS resources and pump |
+| 16 | `tpt-window-dx12` | 3 | tpt-window (Windows target only) | [ ] | [ ] re-run | Direct3D 12 presentation helper |
+| 17 | `tpt-window-vulkan` | 3 | tpt-window | [ ] | [ ] re-run | Vulkan presentation helper |
+| 18 | `tpt-window-metal` | 3 | tpt-window (macOS target only) | [ ] | [ ] re-run | Metal presentation helper, compile-checked only |
 
-| 14 | `tpt-window-winit-compat` | 3 | tpt-window | [ ] | [x] | winit 0.30 style `ApplicationHandler` |
-| 15 | `tpt-window-bevy` | 3 | tpt-window (dev: test-utils) | [ ] | [x] | Bevy ECS resources and pump |
+Tier 1 crates depend only on `tpt-window-core` or on nothing in the workspace. Tier 3 includes the GPU helpers because they depend on the facade. Confirm the tiers with `cargo tree -p <crate> --depth 1` before publishing.
 
-Tier 1 crates depend only on `tpt-window-core` or on nothing in the workspace. Confirm this with `cargo tree -p <crate> --depth 1` before publishing.
-
-All 15 crates pass `cargo publish --dry-run --workspace` (2026-11-27). Cargo resolves the workspace's path dependencies against each other in that mode, so no crate has to be on the registry first. The per-crate dry-runs in the publish procedure only work once the tier before is live.
+The last recorded dry-run pass (2026-11-27, see the release log) predates the crate metadata changes made on 2026-12-23 (`description` fields and the expanded READMEs). Re-run the dry-runs before publishing. Cargo resolves the workspace's path dependencies against each other in `--workspace` mode, so no crate has to be on the registry first. The per-crate dry-runs in the publish procedure only work once the tier before is live.
 
 ## Blockers
 
 Gating work for the release (Phase 6 A is done):
 
 - [x] Phase 6 A correctness items (the first three) are done. See [todo.md](todo.md).
-- [ ] **crates.io names are free.** Check each name on crates.io before the first publish. A name cannot be reserved without publishing.
-- [ ] **Licence texts are in each crate.** `LICENSE-MIT` and `LICENSE-APACHE` live only at the repository root, and `tpt-window-core` packages without them (33 files, no licence). Copy both into each published crate directory (or add them via `include`). The `license = "MIT OR Apache-2.0"` field alone is not enough for the crate tarball.
-- [ ] **Decide on the `sys-wasm` `browser-check/` directory.** It is nested under `tpt-window-sys-wasm/` and is not a workspace member. Confirm it does not end up in the package (`cargo package --list -p tpt-window-sys-wasm` showed only `src/`, `Cargo.toml`, `README.md`, `CHANGELOG.md` and `Cargo.lock`, so it is currently excluded).
+- [ ] **crates.io names are free.** Check each of the 18 names on crates.io before the first publish. A name cannot be reserved without publishing.
+- [ ] **Licence texts are in each crate.** `LICENSE-MIT` and `LICENSE-APACHE` live only at the repository root. As of 2026-12-23 no published crate directory contains a `LICENSE*` file. Copy both into each published crate directory (or add them via `include`). The `license = "MIT OR Apache-2.0"` field alone is not enough for the crate tarball.
+- [ ] **Decide on the `sys-wasm` `browser-check/` directory.** It is nested under `tpt-window-sys-wasm/` and is not a workspace member. Confirm it does not end up in the package (`cargo package --list -p tpt-window-sys-wasm` showed only `src/`, `Cargo.toml`, `README.md`, `CHANGELOG.md` and `Cargo.lock` on 2026-11-27, so it was excluded then; re-check).
+- [ ] **Decide the four crates not in the first list are in scope.** `tpt-window-server`, `-dx12`, `-vulkan` and `-metal` are publishable by their manifests but were missing from the earlier plan. This file now includes them. Confirm that they should ship in `0.1.0`. Their READMEs state how far each has been verified; Metal is compile-checked only.
 
 ## Pre-flight checks (run once, before tier 0)
 
@@ -51,9 +61,9 @@ Gating work for the release (Phase 6 A is done):
 - [ ] `cargo test --workspace` passes on Windows. CI is green on the release commit.
 - [ ] `cargo +1.85 test --workspace --no-run` passes (MSRV).
 - [ ] `cargo semver-checks` (or the CI `semver` job) passes. Nothing is published yet, so this is a sanity check against the first commit.
-- [ ] Every published crate has a `README.md` and a `CHANGELOG.md`. Checked 2026-11-27: all 15 have both.
-- [ ] Each crate's `Cargo.toml` has `description`, `keywords` (at most 5), `categories` (valid crates.io slugs) and `repository`.
-- [ ] Path dependencies all carry `version = "0.1.0"`, so they resolve from the registry once published.
+- [x] Every published crate has a `README.md` and a `CHANGELOG.md`. Checked 2026-12-23: all 18 have both. The READMEs were expanded on 2026-12-23, so re-read them before publishing.
+- [ ] Each crate's `Cargo.toml` has `description`, `keywords` (at most 5), `categories` (valid crates.io slugs) and `repository`. Descriptions were replaced on 2026-12-23; keywords and categories have not been checked for all 18.
+- [ ] Path dependencies all carry `version = "0.1.0"`, so they resolve from the registry once published. Not yet checked for every crate; a spot check on 2026-12-23 found the version on the path dependencies of the facade, archon, bevy, test-utils, dx12, vulkan and metal.
 - [ ] `cargo package --list -p <crate>` is checked per crate. No `target/`, `node_modules/`, `browser-check/` or secrets in the list.
 - [ ] Decide whether `0.1.0` is the first public version. The todo marks the API as not yet stable (Phase 4 and the Win32 and Wayland items are still open), so a `0.1.x` line may be the honest choice.
 
@@ -71,15 +81,17 @@ cargo publish -p tpt-window-core
 # tier 1 (any order within the tier)
 for c in tpt-window-archon tpt-window-gamepad tpt-window-shm tpt-window-memfd \
          tpt-window-test-utils tpt-window-sys-win32 tpt-window-sys-cocoa \
-         tpt-window-sys-x11 tpt-window-sys-wayland tpt-window-sys-wasm; do
+         tpt-window-sys-x11 tpt-window-sys-wayland tpt-window-sys-wasm \
+         tpt-window-server; do
   cargo publish --dry-run -p "$c" && cargo publish -p "$c"
 done
 
 # tier 2
 cargo publish --dry-run -p tpt-window && cargo publish -p tpt-window
 
-# tier 3
-for c in tpt-window-winit-compat tpt-window-bevy; do
+# tier 3 (any order within the tier)
+for c in tpt-window-winit-compat tpt-window-bevy tpt-window-dx12 \
+         tpt-window-vulkan tpt-window-metal; do
   cargo publish --dry-run -p "$c" && cargo publish -p "$c"
 done
 ```
@@ -92,11 +104,11 @@ Notes:
 
 ## After publishing
 
-- [ ] Tag the release: `git tag v0.1.0` on the published SHA, and push the tag (push is manual).
+- [ ] Tag the release: `git tag v0.1.0` on the published SHA, and push the tag (push is manual). No tag exists yet.
 - [ ] Create a GitHub release for `v0.1.0` that links each crate's crates.io page.
 - [ ] Check each crate's docs.rs build. Fix any `docs.rs` failure with a patch release.
-- [ ] Update the README install instructions from the git dependency to `tpt-window = "0.1"`.
-- [ ] Update the templates in `templates/`. They depend on git URLs today. `scripts/check_templates.py` rewrites those URLs to local paths, so it needs to keep working.
+- [ ] Update the README install instructions from the git dependency to `tpt-window = "0.1"`. The crate READMEs and the root README currently give the git URL, and so do the `templates/`.
+- [ ] Update the templates in `templates/` (`gpu-app`, `headless-test`, `wasm-app`, `window-minimal`). They depend on git URLs today. `scripts/check_templates.py` rewrites those URLs to local paths, so it needs to keep working.
 - [ ] Update [todo.md](todo.md): mark "Publish to crates.io" done and record the release date.
 - [ ] Decide whether to adopt `release-plz` for later releases. It is out of scope for `0.1.0`, as noted in the CI item of [todo.md](todo.md) (Phase 6 A/B).
 
@@ -105,4 +117,5 @@ Notes:
 | Date | Step | Result |
 |------|------|--------|
 | 2026-11-27 | `cargo publish --dry-run -p tpt-window-core` | Passed (33 files, 180.5 KiB packaged) |
-| 2026-11-27 | `cargo publish --dry-run --workspace --allow-dirty` | Exit 0, all 15 crates packaged and verified, no errors or warnings. Verified on Windows only, so Linux, macOS and wasm code paths are not compiled in the verify step. Tracked files were clean; only this untracked PUBLISH.md was present (`--allow-dirty` was passed anyway) |
+| 2026-11-27 | `cargo publish --dry-run --workspace --allow-dirty` | Exit 0 with the 15 crates then listed, all packaged and verified, no errors or warnings. Verified on Windows only, so Linux, macOS and wasm code paths are not compiled in the verify step. Tracked files were clean; only this untracked PUBLISH.md was present (`--allow-dirty` was passed anyway) |
+| 2026-12-23 | Review of this file against the workspace | Found 18 publishable crates, not 15: `tpt-window-server`, `-dx12`, `-vulkan` and `-metal` were missing. Re-tiered them. Confirmed the licence files are still absent from every crate directory. No dry-run or publish was run |
