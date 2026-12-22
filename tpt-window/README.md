@@ -124,7 +124,6 @@ None is on by default.
 | `tpt-window-archon`         | Capability bridge to tpt-archon: scope mapping, signed input events and a gated router. Works without tpt-archon. |
 | `tpt-window-shm`            | Shared-memory transport for the display protocol (Windows).         |
 | `tpt-window-memfd`          | Shared-memory transport for the display protocol (Linux).           |
-| `tpt-window-wgpu`           | wgpu surface and device helpers for a window.                       |
 | `tpt-window-bevy`           | Bevy ECS integration: the window, input and event loop as resources. |
 | `tpt-window-winit-compat`   | A winit 0.30 style `ApplicationHandler` and `run_app` for migrating apps. |
 | `tpt-window-bench`          | Benchmark against winit 0.30 on the same loop. Not published.       |

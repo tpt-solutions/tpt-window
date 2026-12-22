@@ -26,30 +26,6 @@ confidence-threshold = 0.9
 
 # Copyleft (GPL/LGPL/AGPL/MPL/SSPL/BSL) is rejected by omission from the allow-list.
 
-# Apache-only exceptions (existing debt), all reached through wgpu in the shipped graph.
-# Entries for winit, ab_glyph, ab_glyph_rasterizer, owned_ttf_parser and gethostname were
-# removed: cargo-deny does not reach them in this graph, so they need no exception. If one of
-# them does start to ship, cargo-deny will fail, which is the intended behaviour.
-[[licenses.exceptions]]
-name = "codespan-reporting"   # naga -> wgpu-core (shipped)
-allow = ["Apache-2.0"]
-
-[[licenses.exceptions]]
-name = "spirv"                # naga -> wgpu-core (shipped)
-allow = ["Apache-2.0"]
-
-[[licenses.exceptions]]
-name = "gl_generator"         # wgpu-hal -> glutin_wgl_sys (Windows GL, shipped)
-allow = ["Apache-2.0"]
-
-[[licenses.exceptions]]
-name = "glutin_wgl_sys"       # wgpu-hal (Windows GL, shipped)
-allow = ["Apache-2.0"]
-
-[[licenses.exceptions]]
-name = "khronos_api"          # gl_generator -> glutin_wgl_sys (shipped)
-allow = ["Apache-2.0"]
-
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"

@@ -21,7 +21,6 @@ GIT_URL = "https://github.com/tpt-solutions/tpt-window"
 CRATES = {
     "tpt-window": "tpt-window",
     "tpt-window-core": "tpt-window-core",
-    "tpt-window-wgpu": "tpt-window-wgpu",
     "tpt-window-dx12": "tpt-window-dx12",
     "tpt-window-vulkan": "tpt-window-vulkan",
     "tpt-window-metal": "tpt-window-metal",

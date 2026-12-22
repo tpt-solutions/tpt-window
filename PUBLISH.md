@@ -27,7 +27,7 @@ All crates share `version = "0.1.0"` through `[workspace.package]`, so they are 
 | 10 | `tpt-window-sys-wayland` | 1 | core | [ ] | [x] | Linux Wayland backend |
 | 11 | `tpt-window-sys-wasm` | 1 | core | [ ] | [x] | Web backend |
 | 12 | `tpt-window` | 2 | archon, gamepad, all sys-* (dev: test-utils) | [ ] | [x] | Facade. Needs tier 1 on the registry first |
-| 13 | `tpt-window-wgpu` | 3 | tpt-window | [ ] | [x] | wgpu surface helpers |
+
 | 14 | `tpt-window-winit-compat` | 3 | tpt-window | [ ] | [x] | winit 0.30 style `ApplicationHandler` |
 | 15 | `tpt-window-bevy` | 3 | tpt-window (dev: test-utils) | [ ] | [x] | Bevy ECS resources and pump |
 
@@ -79,7 +79,7 @@ done
 cargo publish --dry-run -p tpt-window && cargo publish -p tpt-window
 
 # tier 3
-for c in tpt-window-wgpu tpt-window-winit-compat tpt-window-bevy; do
+for c in tpt-window-winit-compat tpt-window-bevy; do
   cargo publish --dry-run -p "$c" && cargo publish -p "$c"
 done
 ```

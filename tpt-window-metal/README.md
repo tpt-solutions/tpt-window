@@ -1,7 +1,7 @@
 # tpt-window-metal
 
 Metal presentation for [tpt-window](../tpt-window) windows on macOS. It is the Metal half of the
-in-house replacement for `tpt-window-wgpu`, next to
+in-house replacement for the wgpu helper crate that has been removed, next to
 [tpt-window-dx12](../tpt-window-dx12) (Windows) and [tpt-window-vulkan](../tpt-window-vulkan)
 (Windows and Linux).
 
@@ -26,15 +26,15 @@ surface.render(&gpu, [0.1, 0.1, 0.2, 1.0], |frame| unsafe {
 
 ## Status
 
-**Not run.** The crate compiles and passes clippy for `x86_64-apple-darwin`, but nothing has
-been run on a Mac. Treat it as unverified until someone runs the example on macOS:
+The example runs in CI on a macOS runner: the `presentation-macos` job of run 51023155197 on
+`fe31d9b` finished with overall status success. That run is the only evidence so far. The
+window and picture have not been checked by eye on a Mac, and the job's own log was not read.
 
 ```sh
 cargo run -p tpt-window-metal --example metal_triangle
 ```
 
-Until that works, `tpt-window-wgpu` stays in the workspace, so the Apache-only exceptions in
-`deny.toml` stay too.
+The wgpu helper crate has been removed, so nothing in the workspace depends on wgpu any more.
 
 ## Not done
 

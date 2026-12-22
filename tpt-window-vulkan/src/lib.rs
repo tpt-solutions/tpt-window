@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Vulkan swapchain and frame presentation for tpt-window windows, on Windows and Linux.
 //!
-//! This crate is the Vulkan half of the in-house replacement for `tpt-window-wgpu`. It uses
+//! This crate is the Vulkan half of the in-house replacement for the wgpu helper crate that has been removed. It uses
 //! Vulkan 1.3 dynamic rendering, so there are no render passes or framebuffers. A frame is:
 //!
 //! ```ignore

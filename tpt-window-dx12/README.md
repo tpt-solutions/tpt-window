@@ -1,7 +1,7 @@
 # tpt-window-dx12
 
 Direct3D 12 swapchain and frame presentation for [tpt-window](../tpt-window) windows on
-Windows. It is the in-house replacement for `tpt-window-wgpu`: no wgpu, no naga, no GL.
+Windows. It is the in-house replacement for the wgpu helper crate that has been removed: no wgpu, no naga, no GL.
 
 What it does today:
 

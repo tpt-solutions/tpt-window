@@ -1,7 +1,7 @@
 # tpt-window-vulkan
 
 Vulkan swapchain and frame presentation for [tpt-window](../tpt-window) windows, on Windows and
-Linux. It is the Vulkan half of the in-house replacement for `tpt-window-wgpu`, next to
+Linux. It is the Vulkan half of the in-house replacement for the wgpu helper crate that has been removed, next to
 [tpt-window-dx12](../tpt-window-dx12) (Windows only). It uses Vulkan 1.3 dynamic rendering,
 so there are no render passes or framebuffers.
 

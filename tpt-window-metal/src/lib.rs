@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Metal presentation for tpt-window windows on macOS.
 //!
-//! This is the Metal half of the in-house replacement for `tpt-window-wgpu`. A `CAMetalLayer`
+//! This is the Metal half of the in-house replacement for the wgpu helper crate that has been removed. A `CAMetalLayer`
 //! is attached to the window's `NSView`. Each frame takes a drawable from the layer, clears it,
 //! runs the caller's draw closure, and presents it.
 //!

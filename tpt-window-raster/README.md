@@ -2,7 +2,7 @@
 
 CPU rendering for [tpt-window](../tpt-window). [tpt-raster](../../tpt-raster/tpt-raster) draws
 into an RGBA8 buffer the size of the window's client area, and `Window::present_rgba` shows it.
-This is the CPU half of the in-house replacement for `tpt-window-wgpu`. The GPU halves are
+This is the CPU half of the in-house replacement for the wgpu helper crate that has been removed. The GPU halves are
 [tpt-window-dx12](../tpt-window-dx12), [tpt-window-vulkan](../tpt-window-vulkan) and
 [tpt-window-metal](../tpt-window-metal).
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Direct3D 12 swapchain and frame presentation for tpt-window windows.
 //!
-//! This crate replaces `tpt-window-wgpu` on Windows. It owns a DXGI flip-model swapchain on the
+//! This crate is the Windows presentation path. It replaces the wgpu helper crate, which has been removed. It owns a DXGI flip-model swapchain on the
 //! window's HWND, a direct command queue, and per-frame render-target views. The caller draws
 //! into each frame through a closure.
 //!
