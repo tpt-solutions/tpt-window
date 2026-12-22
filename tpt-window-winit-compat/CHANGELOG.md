@@ -8,6 +8,8 @@ this crate follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). B
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-23
+
 ### Added
 - `ApplicationHandler` trait and `run_app`, with the callback shape of winit 0.30:
   `resumed`, `window_event`, `about_to_wait` and `exiting`.

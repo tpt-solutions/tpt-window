@@ -8,6 +8,8 @@ this crate follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). B
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-23
+
 ### Added
 - Facade crate re-exporting `tpt-window-core` and selecting the platform backend.
 - `new_event_loop()`: Win32 on Windows, Cocoa on macOS, Wayland (with X11 fallback)

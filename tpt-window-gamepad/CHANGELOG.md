@@ -8,6 +8,8 @@ this crate follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). B
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-23
+
 ### Added
 - `Gamepads` with a non-blocking `poll(&mut Vec<GamepadEvent>)` over `gilrs` 0.11.
 - `GamepadEvent` (`Connected`, `Disconnected`, `Button`, `Axis`), `GamepadButton`,

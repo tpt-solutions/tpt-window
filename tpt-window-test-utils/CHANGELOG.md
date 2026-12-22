@@ -8,6 +8,8 @@ this crate follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). B
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-23
+
 ### Added
 - Headless backend: `headless()` returns an `EventLoop` and a `HeadlessHandle`.
 - `HeadlessHandle::inject` for scripted events, and `reserve` for pre-allocation.

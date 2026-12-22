@@ -8,6 +8,8 @@ this crate follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). B
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-23
+
 ### Added
 - `create(&Window)`: loads the Vulkan library at run time (`ash`), creates the platform surface
   (Win32, Xlib, XCB or Wayland), picks a device with a graphics queue that can present, and

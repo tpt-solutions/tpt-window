@@ -8,6 +8,8 @@ this crate follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). B
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-23
+
 ### Added
 - `create(&Window)`: a `Gpu` (adapter with the most dedicated video memory, D3D12 device at
   feature level 11_0, direct command queue, command list and fence) and a `Swapchain`.

@@ -8,6 +8,8 @@ this crate follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). B
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-23
+
 ### Added
 - X11 backend on Xlib, loaded at runtime through `x11-dl`. Xlib rather than `x11rb`
   because a Vulkan Xlib surface needs the `Display*`.

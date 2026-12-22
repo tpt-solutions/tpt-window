@@ -8,6 +8,8 @@ this crate follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). B
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-23
+
 ### Added
 - `create(&Window)`: the system Metal device, a command queue, and a `Surface` that attaches a
   `CAMetalLayer` to the window's `NSView`, with BGRA8 and framebuffer-only drawables.

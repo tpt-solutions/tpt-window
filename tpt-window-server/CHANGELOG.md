@@ -8,6 +8,8 @@ this crate follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). B
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-23
+
 ### Added
 - `Session`: the server's state for one client connection. It handles the version handshake,
   window open and close, and presented frames, and returns the reply to send.

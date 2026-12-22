@@ -8,6 +8,8 @@ this crate follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). B
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-23
+
 ### Added
 - Win32 backend on `windows-sys`: window procedure, message pump, keyboard, mouse,
   wheel, text from `WM_CHAR`, focus, resize and move, min/max size.

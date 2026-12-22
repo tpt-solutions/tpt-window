@@ -8,6 +8,8 @@ this crate follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). B
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-23
+
 ### Added
 - macOS backend on AppKit through `objc2` and `objc2-app-kit`: window creation,
   queued commands applied on poll, and `NSEvent` input forwarded to
