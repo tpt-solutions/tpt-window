@@ -9,8 +9,8 @@ struct VsOut {
 };
 
 vertex VsOut vs_main(uint vertex_id [[vertex_id]]) {
-    constant float2 corners[3] = { float2(0.0, 0.6), float2(-0.6, -0.5), float2(0.6, -0.5) };
-    constant float3 colors[3] = { float3(1.0, 0.2, 0.2), float3(0.2, 1.0, 0.2), float3(0.2, 0.4, 1.0) };
+    float2 corners[3] = { float2(0.0, 0.6), float2(-0.6, -0.5), float2(0.6, -0.5) };
+    float3 colors[3] = { float3(1.0, 0.2, 0.2), float3(0.2, 1.0, 0.2), float3(0.2, 0.4, 1.0) };
     VsOut out;
     out.position = float4(corners[vertex_id], 0.0, 1.0);
     out.color = colors[vertex_id];

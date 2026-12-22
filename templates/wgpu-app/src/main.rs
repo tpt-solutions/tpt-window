@@ -75,7 +75,7 @@ const MSL: &str = r#"
 using namespace metal;
 struct VsOut { float4 position [[position]]; };
 vertex VsOut vs_main(uint vertex_id [[vertex_id]]) {
-    constant float2 corners[3] = { float2(0.0, 0.6), float2(-0.6, -0.5), float2(0.6, -0.5) };
+    float2 corners[3] = { float2(0.0, 0.6), float2(-0.6, -0.5), float2(0.6, -0.5) };
     VsOut out;
     out.position = float4(corners[vertex_id], 0.0, 1.0);
     return out;
