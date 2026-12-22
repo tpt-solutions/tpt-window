@@ -93,6 +93,19 @@ jobs:
           TPT_EXAMPLE_SECONDS: "3"
         run: cargo run -p tpt-window-vulkan --example vulkan_triangle
 
+  # The Metal presentation example on a real macOS runner. It needs a Metal device and a window
+  # session, which hosted macOS runners provide. This is the first run of the Metal path anywhere.
+  presentation-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Run the Metal triangle example
+        env:
+          TPT_EXAMPLE_SECONDS: "3"
+        run: cargo run -p tpt-window-metal --example metal_triangle
+
   # The X11 lifecycle test needs an X server, so run it under Xvfb.
   x11:
     runs-on: ubuntu-latest
