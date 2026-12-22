@@ -49,19 +49,20 @@ Dry-runs were re-run on 2026-12-23 after the metadata and README changes, and al
 Gating work for the release (Phase 6 A is done):
 
 - [x] Phase 6 A correctness items (the first three) are done. See [todo.md](todo.md).
-- [ ] **crates.io names are free.** Check each of the 18 names on crates.io before the first publish. A name cannot be reserved without publishing.
-- [ ] **Licence texts are in each crate.** `LICENSE-MIT` and `LICENSE-APACHE` live only at the repository root. As of 2026-12-23 no published crate directory contains a `LICENSE*` file. Copy both into each published crate directory (or add them via `include`). The `license = "MIT OR Apache-2.0"` field alone is not enough for the crate tarball.
+- [x] **crates.io names are free** (checked 2026-12-23 against the crates.io sparse index: all 18 return 404, and a control name that exists returns 200). Re-check immediately before the first publish, since a name can be taken at any time.
+- [x] **Licence texts are in each crate** (2026-12-23, commit `b140859`). `LICENSE-MIT` and `LICENSE-APACHE` are copied into each of the 18 published crate directories, and `cargo package --list` shows them.
 - [ ] **Decide on the `sys-wasm` `browser-check/` directory.** It is nested under `tpt-window-sys-wasm/` and is not a workspace member. Confirm it does not end up in the package (`cargo package --list -p tpt-window-sys-wasm` showed only `src/`, `Cargo.toml`, `README.md`, `CHANGELOG.md` and `Cargo.lock` on 2026-11-27, so it was excluded then; re-check).
-- [ ] **Decide the four crates not in the first list are in scope.** `tpt-window-server`, `-dx12`, `-vulkan` and `-metal` are publishable by their manifests but were missing from the earlier plan. This file now includes them. Confirm that they should ship in `0.1.0`. Their READMEs state how far each has been verified; Metal is compile-checked only.
+- [x] **The four crates not in the first list are in scope** (confirmed by the maintainer, 2026-12-23): `tpt-window-server`, `-dx12`, `-vulkan` and `-metal`. Their READMEs state how far each has been verified; Metal is compile-checked only.
+- [x] **Changelogs are versioned.** All 18 published crates have `## [0.1.0] - 2026-12-23` with an empty `## [Unreleased]` above it (commit `b140859`).
 
 ## Pre-flight checks (run once, before tier 0)
 
-- [ ] `git status` is clean and on `master`, at the commit to be released. Record the SHA here: ________
-- [ ] `cargo deny check` passes (licences, bans, sources).
+- [x] `git status` is clean and on `master`. Candidate release commit: `b140859`. Not pushed, so CI has not run on it.
+- [ ] `cargo deny check` passes (licences, bans, sources). **Fails on 2026-12-23:** advisories only. `RUSTSEC-2026-0192` says `ttf-parser` 0.25.1 is unmaintained. It reaches the tree through `tpt-window-winit-compat`'s dev-dependency on winit (`winit` → `sctk-adwaita` → `ab_glyph` → `owned_ttf_parser` 0.25.3 → `ttf-parser`), so published users do not get it. Needs a decision: an audited ignore in `deny.toml` with that reason, or dropping the dev path.
 - [x] Yanked dependencies are updated (2026-12-23). `cargo update -p` moved `pin-project-lite` to 0.2.19, `serde`, `serde_core` and `serde_derive` to 1.0.230, and `owned_ttf_parser` to 0.25.3 in `Cargo.lock`. The workspace dry-run that followed reports no yanked warnings. Only `Cargo.lock` changed. The yanked versions were a lockfile issue, not a publish blocker.
-- [ ] `cargo test --workspace` passes on Windows. CI is green on the release commit.
-- [ ] `cargo +1.85 test --workspace --no-run` passes (MSRV).
-- [ ] `cargo semver-checks` (or the CI `semver` job) passes. Nothing is published yet, so this is a sanity check against the first commit.
+- [ ] `cargo test --workspace` passes on Windows. **Not yet green:** the full `--no-fail-fast` run passed once, but `tpt-window-sys-win32 --test touch` failed in 1 of 5 isolated runs (2026-12-23) with `STATUS_STACK_BUFFER_OVERRUN`, a panic during thread-local teardown. This matches the flaky touch-lift gap in the Win32 README. Fix or quarantine the test before publishing. CI has not run on the release commit (not pushed; `gh` is not installed here).
+- [x] `cargo +1.85.0 test --workspace --exclude tpt-window-raster --no-run` passes (MSRV, 2026-12-23).
+- [ ] `cargo semver-checks`: not run. There is no published 0.1.0 baseline, so the check cannot say anything for a first release. Mark as N/A for `0.1.0` unless a baseline exists.
 - [x] Every published crate has a `README.md` and a `CHANGELOG.md`. Checked 2026-12-23: all 18 have both. The READMEs were expanded on 2026-12-23, so re-read them before publishing.
 - [ ] Each crate's `Cargo.toml` has `description`, `keywords` (at most 5), `categories` (valid crates.io slugs) and `repository`. Descriptions were replaced on 2026-12-23; keywords and categories have not been checked for all 18.
 - [ ] Path dependencies all carry `version = "0.1.0"`, so they resolve from the registry once published. Not yet checked for every crate; a spot check on 2026-12-23 found the version on the path dependencies of the facade, archon, bevy, test-utils, dx12, vulkan and metal.
@@ -123,3 +124,5 @@ Notes:
 | 2026-12-23 | `cargo publish --dry-run -p tpt-window-core` | Passed. 33 files, 193.7 KiB packaged, verified. Warns that `pin-project-lite` 0.2.17 in `Cargo.lock` is yanked |
 | 2026-12-23 | `cargo publish --dry-run --workspace` | Exit 0. All 18 crates packaged and verified, each aborted at upload as intended. Warnings: `pin-project-lite` 0.2.17, `serde` 1.0.229, `serde_core` 1.0.229 and `serde_derive` 1.0.229 are yanked in `Cargo.lock`. No licence file is in any package, so the licence blocker still holds. Run on Windows only |
 | 2026-12-23 | `cargo update -p pin-project-lite -p serde -p serde_core -p serde_derive -p owned_ttf_parser`, then `cargo publish --dry-run --workspace` | Lockfile moved to non-yanked versions. Dry-run exit 0, 18 crates packaged, no yanked warnings. Only `Cargo.lock` and `PUBLISH.md` changed. Licence blocker unchanged |
+| 2026-12-23 | Changelog rename and licence copy, commit `b140859` | `## [0.1.0] - 2026-12-23` in all 18 published crates. `LICENSE-MIT` and `LICENSE-APACHE` copied into each. Names confirmed free on the crates.io index |
+| 2026-12-23 | Pre-flight run | Failed, publish not started. `cargo deny check`: advisory `RUSTSEC-2026-0192` (`ttf-parser` unmaintained, dev-only path). `cargo test --workspace --no-fail-fast`: passed once; `touch` test failed 1 of 5 isolated runs with `STATUS_STACK_BUFFER_OVERRUN`. MSRV 1.85 test build passes. `cargo semver-checks` not applicable to a first release. CI not run (not pushed) |
