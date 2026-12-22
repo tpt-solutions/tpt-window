@@ -17,6 +17,7 @@ members = [
     "tpt-window-winit-compat",
     "tpt-window-memfd",
     "tpt-window-wgpu",
+    "tpt-window-dx12",
     "tpt-window-bevy",
 ]
 

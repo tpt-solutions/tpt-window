@@ -2626,6 +2626,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "tpt-window-dx12"
+version = "0.1.0"
+dependencies = [
+ "tpt-window",
+ "windows",
+]
+
+[[package]]
 name = "tpt-window-gamepad"
 version = "0.1.0"
 dependencies = [

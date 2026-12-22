@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+[package]
+name = "tpt-window-dx12"
+description = "tpt-window-dx12: Direct3D 12 swapchain and frame presentation for tpt-window windows (Windows only)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+keywords = ["direct3d12", "dx12", "swapchain", "rendering", "windowing"]
+categories = ["rendering", "game-development"]
+
+[dependencies]
+tpt-window = { path = "../tpt-window", version = "0.1.0" }
+
+[target.'cfg(windows)'.dependencies]
+# MIT OR Apache-2.0. Already in the lockfile through the workspace.
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D12",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Security",
+    "Win32_System_Threading",
+] }
