@@ -39,19 +39,28 @@ fn relative_mouse_motion_arrives_as_raw_input() {
     let sent = unsafe { SendInput(1, &mv, core::mem::size_of::<INPUT>() as i32) };
     assert_eq!(sent, 1, "SendInput did not send the move");
 
-    let mut raw = Vec::new();
+    // Physical mouse movement during the run also produces RawMouseMotion, and
+    // the event does not say where it came from. So do not sum the events: the
+    // injected move arrives as one event with exactly its own delta, and that is
+    // the event to look for. Physical motion that happens to match exactly is
+    // not a realistic concern.
+    let mut seen = Vec::new();
+    let mut found = false;
     for _ in 0..100 {
         el.poll_events(&mut EventSink::new(&mut q));
-        raw.extend(q.drain().filter_map(|e| match e.event {
-            WindowEvent::RawMouseMotion { dx, dy } => Some((dx, dy)),
-            _ => None,
-        }));
-        if !raw.is_empty() {
+        for e in q.drain() {
+            if let WindowEvent::RawMouseMotion { dx, dy } = e.event {
+                seen.push((dx, dy));
+                found |= (dx, dy) == (20, -10);
+            }
+        }
+        if found {
             break;
         }
         std::thread::sleep(std::time::Duration::from_millis(10));
     }
-    assert!(!raw.is_empty(), "no RawMouseMotion after SendInput");
-    let (dx, dy) = raw.iter().fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1));
-    assert!(dx > 0 && dy < 0, "expected right and up, got ({dx}, {dy})");
+    assert!(
+        found,
+        "no RawMouseMotion (20, -10) after SendInput; saw {seen:?}"
+    );
 }
