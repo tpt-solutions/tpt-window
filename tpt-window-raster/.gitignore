@@ -1,0 +1,3 @@
+# Standalone workspace: its own build output and lockfile are not committed.
+/target
+/Cargo.lock
