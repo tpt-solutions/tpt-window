@@ -37,6 +37,9 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use tpt_window_core::channel::RingMemory;
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE, LocalFree};
 use windows_sys::Win32::Security::Authorization::ConvertStringSecurityDescriptorToSecurityDescriptorW;
+use windows_sys::Win32::Security::Cryptography::{
+    BCRYPT_USE_SYSTEM_PREFERRED_RNG, BCryptGenRandom,
+};
 use windows_sys::Win32::Security::SECURITY_ATTRIBUTES;
 use windows_sys::Win32::System::Memory::{
     CreateFileMappingW, FILE_MAP_ALL_ACCESS, MEMORY_MAPPED_VIEW_ADDRESS, MapViewOfFile,
@@ -148,6 +151,35 @@ fn wide(name: &str) -> Result<Vec<u16>, ShmError> {
 
 fn last_error() -> i32 {
     std::io::Error::last_os_error().raw_os_error().unwrap_or(0)
+}
+
+/// Returns `prefix` followed by 128 random bits in hex, for a mapping name that another process
+/// cannot guess. The parent that starts the peer makes the name and passes it on; a process that
+/// does not know it cannot create a mapping that the other side would open. Random bits come
+/// from the system's preferred generator (`BCryptGenRandom`).
+pub fn unguessable_name(prefix: &str) -> Result<String, ShmError> {
+    let mut bytes = [0u8; 16];
+    // SAFETY: a null algorithm handle with the system-preferred flag is the documented form. The
+    // buffer is valid for the length passed.
+    let status = unsafe {
+        BCryptGenRandom(
+            core::ptr::null_mut(),
+            bytes.as_mut_ptr(),
+            bytes.len() as u32,
+            BCRYPT_USE_SYSTEM_PREFERRED_RNG,
+        )
+    };
+    if status != 0 {
+        return Err(ShmError::Os(status));
+    }
+    let mut name = String::with_capacity(prefix.len() + 1 + 2 * bytes.len());
+    name.push_str(prefix);
+    name.push('-');
+    for b in bytes {
+        use core::fmt::Write;
+        let _ = write!(name, "{b:02x}");
+    }
+    Ok(name)
 }
 
 impl SharedMemory {

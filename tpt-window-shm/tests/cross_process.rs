@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 use tpt_window_core::channel::{FrameRing, RingError};
 use tpt_window_core::protocol::{self, Message, PROTOCOL_VERSION};
 use tpt_window_core::{SurfaceHandle, WindowId};
-use tpt_window_shm::SharedMemory;
+use tpt_window_shm::{SharedMemory, unguessable_name};
 
 const SIZE: usize = 64 * 1024;
 const FRAMES: u64 = 2_000;
@@ -87,9 +87,9 @@ fn client_and_server_in_separate_processes_exchange_frames() {
         return;
     }
 
-    let pid = std::process::id();
-    let to_server = format!("tpt-window-shm-xproc-in-{pid}");
-    let to_client = format!("tpt-window-shm-xproc-out-{pid}");
+    // Random names, so another process cannot create these mappings first.
+    let to_server = unguessable_name("tpt-window-shm-xproc-in").expect("random name");
+    let to_client = unguessable_name("tpt-window-shm-xproc-out").expect("random name");
     let mut inbox = FrameRing::new(SharedMemory::create(&to_server, SIZE).expect("create inbox"))
         .expect("size");
     inbox.reset();
