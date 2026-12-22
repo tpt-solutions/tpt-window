@@ -505,9 +505,8 @@ impl Swapchain {
         if self.needs_rebuild {
             self.rebuild(gpu, self.last_size)?;
         }
-        unsafe {
-            call("resetting the fence", gpu.device.reset_fences(&[gpu.fence]))?;
-        }
+        // The fence is reset only once a frame is really submitted (below). A frame skipped
+        // here must leave it signalled, or the next wait would block forever.
 
         let (index, suboptimal) = match unsafe {
             gpu.swapchain_loader.acquire_next_image(
@@ -605,6 +604,7 @@ impl Swapchain {
                 .wait_dst_stage_mask(&wait_stages)
                 .command_buffers(&commands)
                 .signal_semaphores(&signal);
+            call("resetting the fence", d.reset_fences(&[gpu.fence]))?;
             call(
                 "submitting the frame",
                 d.queue_submit(gpu.queue, std::slice::from_ref(&submit), gpu.fence),
