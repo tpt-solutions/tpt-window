@@ -42,22 +42,36 @@ fn serial() -> std::sync::MutexGuard<'static, ()> {
     SERIAL.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Polls for up to about a second, collecting events until `done` returns true.
+/// Polls until `done` returns true or a deadline passes, collecting events on the way.
+///
+/// The deadline is generous: a touch injected from another thread is delivered by
+/// the system after `InjectTouchInput` returns, and a fixed count of polls gave up
+/// before it arrived under load.
 fn collect(
     el: &mut EventLoop,
     q: &mut EventQueue,
     done: impl Fn(&[WindowEvent]) -> bool,
 ) -> Vec<WindowEvent> {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
     let mut all = Vec::new();
-    for _ in 0..100 {
+    loop {
         el.poll_events(&mut EventSink::new(q));
         all.extend(q.drain().map(|e| e.event));
-        if done(&all) {
+        if done(&all) || std::time::Instant::now() >= deadline {
             break;
         }
         std::thread::sleep(std::time::Duration::from_millis(10));
     }
     all
+}
+
+/// Pumps messages for about a second without waiting for any event.
+fn settle(el: &mut EventLoop, q: &mut EventQueue) {
+    for _ in 0..100 {
+        el.poll_events(&mut EventSink::new(q));
+        q.drain().for_each(drop);
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
 }
 
 /// The contact moves across threads, so it needs a `Send` wrapper. Its only pointer
@@ -91,7 +105,7 @@ fn injected_touch_down_is_reported_at_the_contact_point() {
         let hwnd = h.hwnd.get() as HWND;
         unsafe { SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE) };
     }
-    collect(&mut el, &mut q, |_| false);
+    settle(&mut el, &mut q);
     let pos = w.position();
     let size = w.size();
     let (cx, cy) = (
@@ -166,7 +180,7 @@ fn injected_touch_lift_is_reported_as_ended() {
         let hwnd = h.hwnd.get() as HWND;
         unsafe { SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE) };
     }
-    collect(&mut el, &mut q, |_| false);
+    settle(&mut el, &mut q);
     let pos = w.position();
     let size = w.size();
     let (cx, cy) = (
