@@ -32,6 +32,7 @@ use raw_window_handle::{
     RawDisplayHandle, RawWindowHandle, Win32WindowHandle, WindowsDisplayHandle,
 };
 use tpt_window_core::*;
+mod drop_target;
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::{ClientToScreen, CreateBitmap, DeleteObject};
 use windows_sys::Win32::Graphics::Gdi::{InvalidateRect, ScreenToClient, ValidateRect};
@@ -58,7 +59,7 @@ use windows_sys::Win32::UI::Input::{
     GetRawInputData, RAWINPUT, RAWINPUTDEVICE, RAWINPUTHEADER, RID_INPUT, RIDEV_INPUTSINK,
     RIDEV_REMOVE, RIM_TYPEMOUSE, RegisterRawInputDevices,
 };
-use windows_sys::Win32::UI::Shell::{DragAcceptFiles, DragFinish, DragQueryFileW, HDROP};
+use windows_sys::Win32::UI::Shell::{DragAcceptFiles, DragFinish, HDROP};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 /// Not in the enabled windows-sys feature set; value from winuser.h.
@@ -511,6 +512,8 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             return 0;
         }
         WM_DESTROY => {
+            // Remove the OLE drop target while the window still exists.
+            drop_target::revoke(hwnd);
             d.state.update(|s| s.visible = false);
             push_event(id, WindowEvent::Destroyed);
         }
@@ -758,16 +761,11 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             return 0;
         }
         WM_DROPFILES => {
+            // Only sent when OLE could not take the window (see create_window), so drops are
+            // reported without hover.
             let drop = wparam as HDROP;
             // SAFETY: `drop` is the HDROP the system sent for this message; it is released below.
-            let count = unsafe { DragQueryFileW(drop, u32::MAX, null_mut(), 0) };
-            for index in 0..count {
-                let len = unsafe { DragQueryFileW(drop, index, null_mut(), 0) } as usize;
-                let mut units = vec![0_u16; len + 1];
-                let written =
-                    unsafe { DragQueryFileW(drop, index, units.as_mut_ptr(), units.len() as u32) }
-                        as usize;
-                let path = String::from_utf16_lossy(&units[..written.min(len)]);
+            for path in unsafe { drop_target::hdrop_paths(drop) } {
                 push_path_events(id, &path, |chunk, continued| WindowEvent::FileDropped {
                     chunk,
                     continued,
@@ -1800,8 +1798,11 @@ impl EventLoopBackend for Win32EventLoop {
             data.hwnd.store(hwnd as isize, Ordering::Release);
             // Ask for WM_TOUCH from this window's touch input.
             unsafe { RegisterTouchWindow(hwnd, 0) };
-            // Files dropped from Explorer arrive as WM_DROPFILES.
-            unsafe { DragAcceptFiles(hwnd, 1) };
+            // Files dragged over the window report hover and drop through OLE. If OLE cannot
+            // take the window, fall back to WM_DROPFILES, which reports drops only.
+            if !drop_target::register(hwnd, data.id) {
+                unsafe { DragAcceptFiles(hwnd, 1) };
+            }
             // Raw mouse input goes to one window per process: the last one created.
             let mouse = RAWINPUTDEVICE {
                 usUsagePage: 0x01,
