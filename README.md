@@ -13,7 +13,8 @@ Windows, macOS, Linux (X11 and Wayland) and the web (`wasm32`).
   the next poll, so they are safe from any thread.
 - **Explicit AI-agent yield points.** Each step produces a `YieldPoint`, so local
   inference can run between frames without losing display sync.
-- **Permissive dependencies only.** `cargo-deny` checks the tree in CI.
+- **Permissive dependencies only.** `cargo-deny` checks the tree in CI. Apache-2.0-only
+  dependencies are banned; dual-licensed `MIT OR Apache-2.0` crates are accepted.
 
 **Status:** pre-release (0.1.0), not yet on crates.io. Per-platform verification is
 tracked in [todo.md](todo.md).
