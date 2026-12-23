@@ -51,7 +51,7 @@ Gating work for the release (Phase 6 A is done):
 - [x] Phase 6 A correctness items (the first three) are done. See [todo.md](todo.md).
 - [x] **crates.io names are free** (checked 2026-12-23 against the crates.io sparse index: all 18 return 404, and a control name that exists returns 200). Re-check immediately before the first publish, since a name can be taken at any time.
 - [x] **Licence texts are in each crate** (2026-12-23, commit `b140859`). `LICENSE-MIT` and `LICENSE-APACHE` are copied into each of the 18 published crate directories, and `cargo package --list` shows them.
-- [ ] **Decide on the `sys-wasm` `browser-check/` directory.** It is nested under `tpt-window-sys-wasm/` and is not a workspace member. Confirm it does not end up in the package (`cargo package --list -p tpt-window-sys-wasm` showed only `src/`, `Cargo.toml`, `README.md`, `CHANGELOG.md` and `Cargo.lock` on 2026-11-27, so it was excluded then; re-check).
+- [x] **`sys-wasm` `browser-check/` is excluded** (checked 2026-12-23). `cargo package --list -p tpt-window-sys-wasm` shows only `src/`, `Cargo.toml`, `README.md`, `CHANGELOG.md`, licences and `Cargo.lock`. No `browser-check/` file appears.
 - [x] **The four crates not in the first list are in scope** (confirmed by the maintainer, 2026-12-23): `tpt-window-server`, `-dx12`, `-vulkan` and `-metal`. Their READMEs state how far each has been verified; Metal is compile-checked only.
 - [x] **Changelogs are versioned.** All 18 published crates have `## [0.1.0] - 2026-12-23` with an empty `## [Unreleased]` above it (commit `b140859`).
 
@@ -64,9 +64,9 @@ Gating work for the release (Phase 6 A is done):
 - [x] `cargo +1.85.0 test --workspace --exclude tpt-window-raster --no-run` passes (MSRV, 2026-12-23).
 - [ ] `cargo semver-checks`: not run. There is no published 0.1.0 baseline, so the check cannot say anything for a first release. Mark as N/A for `0.1.0` unless a baseline exists.
 - [x] Every published crate has a `README.md` and a `CHANGELOG.md`. Checked 2026-12-23: all 18 have both. The READMEs were expanded on 2026-12-23, so re-read them before publishing.
-- [ ] Each crate's `Cargo.toml` has `description`, `keywords` (at most 5), `categories` (valid crates.io slugs) and `repository`. Descriptions were replaced on 2026-12-23; keywords and categories have not been checked for all 18.
-- [ ] Path dependencies all carry `version = "0.1.0"`, so they resolve from the registry once published. Not yet checked for every crate; a spot check on 2026-12-23 found the version on the path dependencies of the facade, archon, bevy, test-utils, dx12, vulkan and metal.
-- [ ] `cargo package --list -p <crate>` is checked per crate. No `target/`, `node_modules/`, `browser-check/` or secrets in the list.
+- [x] Each crate's `Cargo.toml` has `description`, `keywords` (at most 5), `categories` and `repository` (checked 2026-12-23 from `cargo metadata` for all 18: every keyword list is at most 5 and every category is a crates.io slug).
+- [x] Path dependencies between published crates all carry `version = "^0.1.0"` (checked 2026-12-23 for all 18 from `cargo metadata`).
+- [x] `cargo package --list -p <crate>` checked per crate (2026-12-23, all 18). No `target/`, `node_modules/`, `browser-check/`, secrets or `.DS_Store` in any list.
 - [ ] Decide whether `0.1.0` is the first public version. The todo marks the API as not yet stable (Phase 4 and the Win32 and Wayland items are still open), so a `0.1.x` line may be the honest choice.
 
 ## Publish procedure
@@ -128,3 +128,4 @@ Notes:
 | 2026-12-23 | Pre-flight run | Failed, publish not started. `cargo deny check`: advisory `RUSTSEC-2026-0192` (`ttf-parser` unmaintained, dev-only path). `cargo test --workspace --no-fail-fast`: passed once; `touch` test failed 1 of 5 isolated runs with `STATUS_STACK_BUFFER_OVERRUN`. MSRV 1.85 test build passes. `cargo semver-checks` not applicable to a first release. CI not run (not pushed) |
 | 2026-12-23 | Pushed `83d042f`; CI run 51176567983 | Failed on two jobs: MSRV (`cargo build --workspace --all-targets`) and Ubuntu (`cargo clippy ... -D warnings`). Cause: the lockfile update in `d2e9f2a` moved `owned_ttf_parser` to 0.25.3, which breaks `ab_glyph` 0.2.32 on Linux (a Linux-only path via `sctk-adwaita`). Fixed by updating `ab_glyph` to 0.2.33. Reproduced in WSL Ubuntu: clippy with `-D warnings` and the 1.85 build both pass after the fix. The Windows build also passes. `cargo deny` still fails on RUSTSEC-2026-0192 (see pre-flight) |
 | 2026-12-23 | `c54d14c` (winit default features off), `dfc9810` (touch wait) | `cargo deny check` passes. `cargo test --workspace --exclude tpt-window-raster --no-fail-fast` exit 0, 74 binaries. winit-compat tests build on Windows and WSL Ubuntu (no `ttf-parser` in the Linux tree). Not pushed; CI not run on these commits |
+| 2026-12-23 | `cargo publish --dry-run --workspace` on `6b09a9b` | Exit 0. All 18 crates packaged and verified, each aborted at upload as intended. No yanked-version warnings. Names re-checked against the sparse index: all 18 return 404 (free). CI still not run on these commits |
