@@ -32,7 +32,7 @@ Tracks the phased rollout from [spec.txt](spec.txt). License: MIT OR Apache-2.0,
 - [x] README, CONTRIBUTING (issues only, no PRs)
 - [x] Verify `cargo deny check` passes locally (re-run after the bench and archon dependencies: passes)
 - [x] GitHub repo `tpt-solutions/tpt-window` created and pushed
-- [ ] Confirm CI green. The workflow fix (`main` → `master`) is committed locally, but not pushed. Needs a push, which is manual. Local checks run on Windows only now (the WSL Ubuntu distro was removed), so Linux and macOS depend on CI.
+- [x] Confirm CI green (run 51223044057, on master).
 - [x] Pin toolchain (rust-toolchain.toml: stable)
 - [x] Confirm MSRV: `cargo +1.85 test --workspace --no-run` passes on Windows (all crates, bench and archon included).
 - [x] ~~CODE_OF_CONDUCT.md, SECURITY.md~~ (dropped by decision; CONTRIBUTING is issues-only)
@@ -74,7 +74,7 @@ Tracks the phased rollout from [spec.txt](spec.txt). License: MIT OR Apache-2.0,
 - [x] `tpt-window-core/tests/rt_safety.rs`: allocation-counting allocator, 0 allocs on poll + push (plus a guard that the counter works)
 - [x] Same check on the real Win32 pump: 2000 posted messages, 0 allocations (`tpt-window-sys-win32/tests/real_window.rs`). Both run in `cargo test --workspace`, which the CI matrix runs.
 - [x] Examples: `hello_window` (Windows 88 frames in 1.5 s; X11 under Xvfb 127 frames in 2 s; Wayland under headless weston 126 frames in 2 s), `event_dump`
-- [ ] **Exit:** Windows and Linux are done. Still open: macOS has not been run, and CI green on GitHub.
+- [ ] **Exit:** Windows and Linux are done. Still open: macOS has not been run (CI only).
 
 ## Phase 2: Engine Integration (Weeks 3–4)
 - [x] Found the repos. Findings so far: tpt-nova-app and tpt-nova-input depended on `winit = "0.30"`; tpt-appfront-canvas has its own internal Win32/X11/macOS window layer (windows-sys, objc2) that tpt-window could replace; tpt-visual uses wgpu behind the `tpt-av-visual` facade
@@ -178,7 +178,7 @@ From a read-only review of the workspace. Items marked VERIFIED were confirmed b
 - [x] cargo-deny passes
 - [ ] Windows, macOS, Linux (X11 + Wayland), Web all work. Windows, Linux (X11 and Wayland) and web (Chromium) are verified. macOS has not been run.
 - [~] Matches or exceeds winit throughput/latency: exceeds on Windows for the posted-message path (see benchmarks). Not measured on Linux, macOS or with real input devices.
-- [ ] tpt-nova, tpt-appfront, tpt-shell use tpt-window. tpt-nova does (GitHub revision). tpt-appfront-webview does too: it pins tpt-window to a git revision (`fd227cc`) and uses `SurfaceTarget` with `wry` 0.57.3, which is on `raw-window-handle` 0.6, so no handle conversion or wry upgrade is needed. The earlier note about `tao` and `wry` 0.24 was out of date. Open for appfront: bump the pin to the current tpt-window and test the webview on Windows and macOS. tpt-appfront-canvas has no tpt-window dependency and keeps its own X11/Wayland layer. tpt-shell's platform crate creates its own windows with windows-sys 0.61 (from an earlier survey; not re-checked).
+- [ ] tpt-nova, tpt-appfront, tpt-shell use tpt-window. tpt-nova does (GitHub revision). tpt-appfront-webview does too: it pins tpt-window to a git revision (`fd227cc`) and uses `SurfaceTarget` with `wry` 0.57.3, which is on `raw-window-handle` 0.6, so no handle conversion or wry upgrade is needed. The earlier note about `tao` and `wry` 0.24 was out of date. Pin bumped to `bf62eb1` (appfront commit `db30f37`, pushed); appfront CI is green on that commit (run 51257777891). Its CI runs the Linux webview only, so the tpt-window webview (Windows and macOS) is not run there. The webview crate builds and its 25 tests pass on Windows locally. Open for appfront: run the webview on Windows, and on macOS (no CI job covers it yet). tpt-appfront-canvas has no tpt-window dependency and keeps its own X11/Wayland layer. tpt-shell's platform crate creates its own windows with windows-sys 0.61 (from an earlier survey; not re-checked).
 
 ## Open Risks
 - tpt-archon has no window/input capability concept; tpt-shell is not a compositor (see Needs your decision). The bridge maps scopes onto the existing `Channel`/`Device` resources, so no archon change is needed for that. The tpt-archon adapter and the signing-key store still need writing there.
